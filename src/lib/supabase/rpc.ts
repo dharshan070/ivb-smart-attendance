@@ -249,6 +249,34 @@ interface RpcMap extends AdminRpcMap {
     args: { p_ip: string };
     returns: { configured: boolean; on_campus: boolean; matched: string | null };
   };
+  ivb_may_approve_rebind: {
+    args: { p_actor_id: string };
+    returns: boolean;
+  };
+  ivb_list_rebind_requests: {
+    args: { p_actor_id: string; p_include_decided: boolean };
+    returns: {
+      ok: boolean;
+      error?: string;
+      message?: string;
+      requests?: RebindRequest[];
+    };
+  };
+  ivb_decide_rebind: {
+    args: {
+      p_actor_id: string;
+      p_request_id: string;
+      p_approve: boolean;
+      p_note: string | null;
+    };
+    returns: {
+      ok: boolean;
+      approved?: boolean;
+      sessions_revoked?: number;
+      error?: string;
+      message?: string;
+    };
+  };
   ivb_may_manage_networks: {
     args: { p_actor_id: string };
     returns: boolean;
@@ -476,6 +504,32 @@ export interface FaceReadiness {
   has_template: boolean;
   check_valid: boolean;
   ttl_seconds: number;
+}
+
+/**
+ * One student waiting to be let onto a different device.
+ *
+ * `user_agent` is what the student's browser said about itself. It is a hint for the staff
+ * member standing with them — "Android · Chrome" rather than a hex string — and nothing
+ * more: any browser can change it in two clicks. The fingerprint itself never leaves the
+ * database.
+ */
+export interface RebindRequest {
+  id: string;
+  student_id: string;
+  roll_number: string;
+  full_name: string;
+  class_name: string | null;
+  kind: "DEVICE_CHANGE" | "RELOGIN";
+  status: "PENDING" | "APPROVED" | "DENIED" | "CANCELLED";
+  user_agent: string | null;
+  reason: string | null;
+  requested_at: string;
+  decided_at: string | null;
+  decided_by: string | null;
+  decision_note: string | null;
+  /** Retired devices on this account. Repeated moves are the thing worth looking at. */
+  previous_devices: number;
 }
 
 export interface AllowedNetwork {

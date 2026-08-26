@@ -818,6 +818,178 @@ async function main() {
     }
   }
 
+  /* ===== 5b. The staff device-change queue =============================== */
+  if (adminReachedIt) {
+    section("5b. The device change queue, and who is allowed to work it");
+
+    // A student nothing else in this run touches, so approving here disturbs nothing.
+    const { data: queueStudent } = await db
+      .from("students")
+      .select("id")
+      .eq("roll_number", "21CS005")
+      .maybeSingle();
+
+    if (queueStudent) {
+      await db.from("device_rebind_requests").delete().eq("student_id", queueStudent.id);
+      await db.from("student_devices").delete().eq("student_id", queueStudent.id);
+
+      // Bind one device, then arrive on another.
+      const oldPhone = new Session("queue-old-phone");
+      await oldPhone.request("/api/auth/login", {
+        method: "POST",
+        body: { identifier: "21CS005", secret: "4827" },
+      });
+
+      const newPhone = new Session("queue-new-phone");
+      await newPhone.request("/api/auth/login", {
+        method: "POST",
+        body: { identifier: "21CS005", secret: "4827", device_id: "e2e-queue-new-phone" },
+      });
+
+      // ---- who may work the queue ---------------------------------------
+      let queue = await teacher.request("/api/admin/device-requests");
+      check(
+        "a teacher WITHOUT Approve device changes cannot see the queue",
+        queue.status === 403,
+        `HTTP ${queue.status}`,
+      );
+
+      queue = await admin.request("/api/admin/device-requests");
+      const listed = (queue.body.requests as Array<Record<string, unknown>>) ?? [];
+      const mine = listed.find((row) => row.roll_number === "21CS005");
+      check(
+        "the admin sees the request waiting, with the student named",
+        queue.status === 200 && Boolean(mine) && mine!.status === "PENDING",
+        `${listed.length} in the queue`,
+      );
+      check(
+        "  ...and the queue never hands out the device fingerprint",
+        !/fingerprint/i.test(queue.text) &&
+          Object.keys(mine ?? {}).sort().join(",") ===
+            "class_name,decided_at,decided_by,decision_note,full_name,id,kind,previous_devices,reason,requested_at,roll_number,status,student_id,user_agent",
+        Object.keys(mine ?? {}).length + " fields",
+      );
+
+      // ---- delegation actually works ------------------------------------
+      const { data: teacherRow } = await db
+        .from("faculty")
+        .select("id")
+        .eq("email", "vikram.iyer@ivb.edu")
+        .maybeSingle();
+
+      if (teacherRow) {
+        await admin.request(`/api/admin/staff-access/${teacherRow.id}`, {
+          method: "POST",
+          body: { capability_code: "APPROVE_DEVICE_REBIND", enabled: true },
+        });
+
+        queue = await teacher.request("/api/admin/device-requests");
+        check(
+          "  ...and granting it lets that same teacher in, on their very next request",
+          queue.status === 200,
+          `HTTP ${queue.status}`,
+        );
+
+        await admin.request(`/api/admin/staff-access/${teacherRow.id}`, {
+          method: "POST",
+          body: { capability_code: "APPROVE_DEVICE_REBIND", enabled: false },
+        });
+
+        queue = await teacher.request("/api/admin/device-requests");
+        check(
+          "  ...and revoking it shuts them out again, same cookie",
+          queue.status === 403,
+          `HTTP ${queue.status}`,
+        );
+      }
+
+      // ---- the screen itself, while the queue still has work in it ---------
+      let screen = await admin.request("/admin/devices");
+      check(
+        "/admin/devices renders the waiting request, not an empty state",
+        screen.status === 200 && /device changes/i.test(screen.text) && /21CS005/.test(screen.text),
+        `HTTP ${screen.status}`,
+      );
+      check(
+        "  ...and tells the staff member the check is the person, not the page",
+        /person in front of you/i.test(screen.text),
+        "the impersonation warning is on the card",
+      );
+      check(
+        "  ...while printing no fingerprint",
+        !/[0-9a-f]{64}/.test(screen.text),
+        "no keyed hash in the markup",
+      );
+
+      screen = await teacher.request("/admin/devices");
+      check(
+        "  ...and a teacher without the capability gets no markup at all",
+        screen.status === 307 || screen.status === 302,
+        `HTTP ${screen.status}`,
+      );
+
+      // ---- the decision ---------------------------------------------------
+      const requestId = String(mine?.id ?? "");
+      let decision = await admin.request(`/api/admin/device-requests/${requestId}`, {
+        method: "POST",
+        body: { approve: true, note: "e2e: student identified at the desk" },
+      });
+      check(
+        "approving binds the new device and ends the student's live sessions",
+        decision.status === 200 && decision.body.approved === true,
+        `HTTP ${decision.status}, ${String(decision.body.sessions_revoked)} session(s) ended`,
+      );
+
+      decision = await admin.request(`/api/admin/device-requests/${requestId}`, {
+        method: "POST",
+        body: { approve: false },
+      });
+      check(
+        "a decided request is never edited — deciding it twice is refused",
+        decision.status === 409 && decision.body.error === "ALREADY_DECIDED",
+        `HTTP ${decision.status} ${String(decision.body.error)}`,
+      );
+
+      // ---- and it was real -------------------------------------------------
+      const afterApproval = new Session("queue-new-phone-again");
+      const signIn = await afterApproval.request("/api/auth/login", {
+        method: "POST",
+        body: { identifier: "21CS005", secret: "4827", device_id: "e2e-queue-new-phone" },
+      });
+      check(
+        "the approved device signs in; the retired one does not",
+        signIn.body.status === "OK",
+        String(signIn.body.status),
+      );
+
+      const oldAgain = new Session("queue-old-phone-again");
+      const refused = await oldAgain.request("/api/auth/login", {
+        method: "POST",
+        body: { identifier: "21CS005", secret: "4827" },
+      });
+      check(
+        "  ...and the device it moved off now has to ask in turn",
+        refused.status === 403 && refused.body.status === "DEVICE_NOT_BOUND",
+        `HTTP ${refused.status} ${String(refused.body.status)}`,
+      );
+
+      queue = await admin.request("/api/admin/device-requests?include_decided=1");
+      const history = ((queue.body.requests as Array<Record<string, unknown>>) ?? []).find(
+        (row) => row.id === requestId,
+      );
+      check(
+        "the history keeps who decided it, when, and the note they left",
+        history?.status === "APPROVED" &&
+          Boolean(history?.decided_by) &&
+          String(history?.decision_note ?? "").includes("identified at the desk"),
+        `${String(history?.status)} by ${String(history?.decided_by)}`,
+      );
+
+      await db.from("device_rebind_requests").delete().eq("student_id", queueStudent.id);
+      await db.from("student_devices").delete().eq("student_id", queueStudent.id);
+    }
+  }
+
   /* ===== 6. A full attendance session ==================================== */
   section("6. Punch in, beat, lose verification, lunch, punch out");
 

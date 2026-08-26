@@ -17,6 +17,7 @@ export const CAPABILITIES = {
   VIEW_AUDIT_LOGS: "VIEW_AUDIT_LOGS",
   MANAGE_FACULTY: "MANAGE_FACULTY",
   MANAGE_STAFF_ACCESS: "MANAGE_STAFF_ACCESS",
+  APPROVE_DEVICE_REBIND: "APPROVE_DEVICE_REBIND",
 } as const;
 
 export type CapabilityCode = (typeof CAPABILITIES)[keyof typeof CAPABILITIES];
@@ -62,6 +63,7 @@ export const ADMIN_SCREENS: readonly AdminScreen[] = [
   { capability: CAPABILITIES.MANAGE_NETWORKS, href: "/admin/networks", label: "Campus network", icon: "lan", built: true },
   { capability: CAPABILITIES.VIEW_AUDIT_LOGS, href: "/admin/audit", label: "Audit log", icon: "receipt_long", built: true },
   { capability: CAPABILITIES.MANAGE_FACULTY, href: "/admin/staff", label: "Staff", icon: "badge", built: true },
+  { capability: CAPABILITIES.APPROVE_DEVICE_REBIND, href: "/admin/devices", label: "Device changes", icon: "devices", built: true },
 ];
 
 /**

@@ -20,11 +20,12 @@ Done on 2026-08-26, so do not redo them:
   and were dumped after the fact.
 - **Task 1 — the login gate — is wired and tested.** See below.
 - **Task 2 — the student "device not recognised" screen — is built and tested.** See below.
+- **Task 3 — the staff device-change queue — is built and tested.** See below.
 - **The admin 2FA "invalid OTP" report is diagnosed and fixed.** See *Two-factor
   authentication* below — the TOTP maths was never wrong, and `npm run e2e` was the thing
   breaking authenticators.
 
-The next thing to do is task 1 in the list below (the staff approval queue).
+The next thing to do is task 1 in the list below (the admin settings screen).
 
 ⚠️ **Only run ONE agent session against this folder.** Two sessions collided on
 2026-08-26 and corrupted `.env.local` — a comment lost its `#` and the Face++ keys were
@@ -89,21 +90,28 @@ The full original spec is `ivb-smart-attendance.prompt.json`.
 
   The refusal response itself now carries **only** `status` and `message` — the request
   id, the kind, the fingerprint and the policy all stay server-side
+- **The staff queue.** `/admin/devices`, gated on `APPROVE_DEVICE_REBIND` — so an admin can
+  hand it to whoever staffs the department office without handing over anything else.
+  `GET /api/admin/device-requests` (add `?include_decided=1` for history) and
+  `POST /api/admin/device-requests/[id]` with `{ approve, note }`.
+
+  The card shows the student, what they are asking for, when, a **coarse** reading of the
+  user-agent ("Android · Chrome", full string on hover), and how many times that account has
+  moved device before — two or more raises a warning, because repeated moves are what a
+  shared account looks like. It says out loud that the real check is the person in front of
+  you. **The fingerprint is never rendered or returned**: it is a keyed hash, it would mean
+  nothing to a human, and showing it would put the value to replay on a screen in a public
+  office
 
 **Not done — the next tasks, roughly in order:**
 
-1. **Staff approval queue** — `ivb_list_rebind_requests` / `ivb_decide_rebind` exist and are
-   tested; this is UI plus two routes, gated on `APPROVE_DEVICE_REBIND`. Show the
-   requested user-agent: staff are approving a device with the student in front of them,
-   and `ivb_check_student_device` overwrites a pending request's fingerprint on every
-   attempt, so whoever asked most recently is who gets approved.
-2. **Admin settings screen** — `ivb_list_settings` / `ivb_set_setting` exist. This is the
+1. **Admin settings screen** — `ivb_list_settings` / `ivb_set_setting` exist. This is the
    on/off switch the user explicitly asked for.
-3. **Camera capture** — `getUserMedia`, two frames ~1.5s apart for the liveness challenge.
+2. **Camera capture** — `getUserMedia`, two frames ~1.5s apart for the liveness challenge.
    Downscale to 720px long edge, JPEG 0.85. Keep `<input type="file" capture="user">` as a
    fallback. IVB is on its own domain so the camera genuinely works here.
-4. **Mobile-only enforcement** — setting exists (`student_mobile_only`), nothing reads it yet.
-5. **The acceptance tests**, especially **"punch-in with a different person's face fails"**.
+3. **Mobile-only enforcement** — setting exists (`student_mobile_only`), nothing reads it yet.
+4. **The acceptance tests**, especially **"punch-in with a different person's face fails"**.
    A system that only proves it says yes proves nothing. ⚠️ These were specified in §11 of
    `IVBPHASE7FACEPROMPT.md`, **which is not in this repo** — see "Missing" below.
 
@@ -233,6 +241,11 @@ document nobody can read. Either dig them out or write the acceptance tests fres
 - **`npm run seed` clears every student's device binding** (dev only, and it deletes rather
   than retires — the opposite of what production does). Without that, the demo accounts
   meet the next person with "ask staff to approve this device".
+- **`restoreAdmin2fa` is faithful, which cuts both ways.** It puts back exactly what was
+  there when the run started. If the admin row is ever left holding a secret from an old
+  harness run, every later run restores that same useless secret and the account stays
+  unenrollable. `npm run admin:2fa-reset` is the cure; the symptom is "already enrolled"
+  with an authenticator nobody has.
 - **`npm run e2e` runs against the SAME database production points at.** It borrows and
   restores the admin's 2FA now, and cleans up its lectures and device bindings, but a test
   run and a real sign-in still share one set of credentials. A separate Supabase project
@@ -252,7 +265,7 @@ document nobody can read. Either dig them out or write the acceptance tests fres
 npm run check:key      # is the database key valid?
 npm run test           # 46 vitest cases: SQL suites, the notice parser, the TOTP maths
 npm run build && npm run check:bundle
-npm run e2e            # 57 checks against localhost
+npm run e2e            # 71 checks against localhost
 IVB_E2E_BASE_URL=https://ivb-smart-attendance.vercel.app npm run e2e
 ```
 
