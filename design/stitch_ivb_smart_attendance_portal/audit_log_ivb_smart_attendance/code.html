@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>IVB Audit Log</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;family=Geist+Mono:wght@400;500&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+          darkMode: "class",
+          theme: {
+            extend: {
+              "colors": {
+                      "on-tertiary": "#0d353e",
+                      "secondary-container": "#314d56",
+                      "surface-variant": "#26373d",
+                      "surface-bright": "#2a3c41",
+                      "on-primary-fixed-variant": "#00504d",
+                      "secondary-fixed-dim": "#aecbd6",
+                      "primary": "#6feee7",
+                      "on-background": "#d2e6ed",
+                      "inverse-on-surface": "#213338",
+                      "surface": "#04161b",
+                      "outline": "#869392",
+                      "on-secondary-fixed": "#001f27",
+                      "primary-fixed": "#78f6f0",
+                      "primary-fixed-dim": "#58d9d3",
+                      "tertiary-container": "#9fc4cf",
+                      "surface-container": "#102227",
+                      "surface-tint": "#58d9d3",
+                      "secondary": "#aecbd6",
+                      "primary-container": "#4ed1cb",
+                      "on-error": "#690005",
+                      "surface-dim": "#04161b",
+                      "on-secondary": "#18343c",
+                      "error-container": "#93000a",
+                      "secondary-fixed": "#cae7f2",
+                      "on-secondary-fixed-variant": "#2f4b53",
+                      "background": "#04161b",
+                      "on-tertiary-fixed-variant": "#274c55",
+                      "inverse-primary": "#006a66",
+                      "on-tertiary-container": "#2e525b",
+                      "on-tertiary-fixed": "#001f26",
+                      "inverse-surface": "#d2e6ed",
+                      "on-error-container": "#ffdad6",
+                      "surface-container-lowest": "#001115",
+                      "error": "#ffb4ab",
+                      "surface-container-high": "#1b2d32",
+                      "on-primary-fixed": "#00201f",
+                      "surface-container-low": "#0b1e23",
+                      "tertiary-fixed-dim": "#a7cdd8",
+                      "on-surface-variant": "#bbc9c8",
+                      "on-primary": "#003735",
+                      "surface-container-highest": "#26373d",
+                      "on-secondary-container": "#a0bdc7",
+                      "on-surface": "#d2e6ed",
+                      "tertiary": "#bae0eb",
+                      "outline-variant": "#3c4948",
+                      "tertiary-fixed": "#c3e9f4",
+                      "on-primary-container": "#005754"
+              },
+              "borderRadius": {
+                      "DEFAULT": "0.25rem",
+                      "lg": "0.5rem",
+                      "xl": "0.75rem",
+                      "full": "9999px"
+              },
+              "spacing": {
+                      "xs": "4px",
+                      "lg": "24px",
+                      "margin": "24px",
+                      "md": "16px",
+                      "xl": "32px",
+                      "base": "4px",
+                      "gutter": "16px",
+                      "sm": "8px"
+              },
+              "fontFamily": {
+                      "label-caps": [
+                              "Geist"
+                      ],
+                      "body-md": [
+                              "Inter"
+                      ],
+                      "data-mono": [
+                              "Geist Mono"
+                      ],
+                      "body-lg": [
+                              "Inter"
+                      ],
+                      "headline-lg-mobile": [
+                              "Geist"
+                      ],
+                      "headline-lg": [
+                              "Geist"
+                      ],
+                      "headline-md": [
+                              "Geist"
+                      ]
+              },
+              "fontSize": {
+                      "label-caps": [
+                              "11px",
+                              {
+                                      "lineHeight": "16px",
+                                      "letterSpacing": "0.05em",
+                                      "fontWeight": "600"
+                              }
+                      ],
+                      "body-md": [
+                              "14px",
+                              {
+                                      "lineHeight": "20px",
+                                      "letterSpacing": "0",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "data-mono": [
+                              "14px",
+                              {
+                                      "lineHeight": "20px",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "body-lg": [
+                              "16px",
+                              {
+                                      "lineHeight": "24px",
+                                      "letterSpacing": "0",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "headline-lg-mobile": [
+                              "20px",
+                              {
+                                      "lineHeight": "28px",
+                                      "fontWeight": "500"
+                              }
+                      ],
+                      "headline-lg": [
+                              "24px",
+                              {
+                                      "lineHeight": "32px",
+                                      "letterSpacing": "-0.02em",
+                                      "fontWeight": "500"
+                              }
+                      ],
+                      "headline-md": [
+                              "20px",
+                              {
+                                      "lineHeight": "28px",
+                                      "letterSpacing": "-0.01em",
+                                      "fontWeight": "500"
+                              }
+                      ]
+              }
+      },
+          },
+        }
+      </script>
+<style>
+        body {
+            background-color: #03151A;
+            color: #E6F5F4;
+        }
+        .table-row-border {
+            border-bottom: 1px solid #163C45;
+        }
+        .table-row-hover:hover {
+            background-color: #0D2B33;
+        }
+        .tabular-nums {
+            font-variant-numeric: tabular-nums;
+        }
+        .input-border {
+            border-color: #163C45;
+        }
+        .input-border:focus {
+            border-color: #4ED1CB;
+            outline: none;
+            box-shadow: none;
+        }
+    </style>
+</head>
+<body class="bg-background text-on-surface antialiased min-h-screen flex">
+<!-- SideNavBar Component -->
+<nav class="bg-surface-container-low dark:bg-surface-container-low h-screen w-64 fixed left-0 top-0 border-r border-outline-variant dark:border-outline-variant flex flex-col py-md gap-xs z-10 hidden md:flex">
+<div class="px-margin mb-lg">
+<div class="font-headline-md text-headline-md font-bold text-primary dark:text-primary uppercase tracking-tighter relative inline-block">
+                IVB
+                <div class="absolute inset-0 bg-background/20 h-[2px] top-1/2 -translate-y-1/2 mix-blend-overlay"></div>
+</div>
+<div class="mt-sm font-label-caps text-label-caps text-on-surface-variant">Admin Portal</div>
+<div class="font-body-md text-body-md text-on-surface-variant text-[10px]">IVB Smart System</div>
+</div>
+<div class="flex flex-col gap-xs px-sm flex-1">
+<a class="text-on-surface-variant dark:text-on-surface-variant hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface transition-all duration-150 ease-in-out flex items-center gap-sm px-sm py-xs rounded-sm" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">dashboard</span>
+<span class="font-label-caps text-label-caps">Overview</span>
+</a>
+<a class="text-on-surface-variant dark:text-on-surface-variant hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface transition-all duration-150 ease-in-out flex items-center gap-sm px-sm py-xs rounded-sm" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">calendar_today</span>
+<span class="font-label-caps text-label-caps">Schedule</span>
+</a>
+<a class="text-on-surface-variant dark:text-on-surface-variant hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface transition-all duration-150 ease-in-out flex items-center gap-sm px-sm py-xs rounded-sm" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">fact_check</span>
+<span class="font-label-caps text-label-caps">Attendance</span>
+</a>
+<a class="bg-on-secondary dark:bg-on-secondary text-primary dark:text-primary border-l-4 border-primary transition-all duration-150 ease-in-out flex items-center gap-sm px-sm py-xs rounded-sm" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">analytics</span>
+<span class="font-label-caps text-label-caps">Analytics</span>
+</a>
+<a class="text-on-surface-variant dark:text-on-surface-variant hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface transition-all duration-150 ease-in-out flex items-center gap-sm px-sm py-xs rounded-sm" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">admin_panel_settings</span>
+<span class="font-label-caps text-label-caps">Admin</span>
+</a>
+</div>
+<div class="flex flex-col gap-xs px-sm pb-md mt-auto border-t border-outline-variant pt-sm">
+<a class="text-on-surface-variant dark:text-on-surface-variant hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface transition-all duration-150 ease-in-out flex items-center gap-sm px-sm py-xs rounded-sm" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">help</span>
+<span class="font-label-caps text-label-caps">Support</span>
+</a>
+<a class="text-on-surface-variant dark:text-on-surface-variant hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface transition-all duration-150 ease-in-out flex items-center gap-sm px-sm py-xs rounded-sm" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">logout</span>
+<span class="font-label-caps text-label-caps">Logout</span>
+</a>
+</div>
+</nav>
+<!-- Main Content Wrapper -->
+<div class="flex-1 md:ml-64 flex flex-col min-h-screen">
+<!-- TopAppBar Component -->
+<header class="bg-background dark:bg-background w-full top-0 border-b border-outline-variant dark:border-outline-variant sticky z-10 hidden md:block">
+<div class="flex justify-between items-center h-16 px-margin max-w-[1440px] mx-auto">
+<div class="flex gap-lg h-full items-end">
+<a class="text-on-surface-variant dark:text-on-surface-variant font-label-caps text-label-caps hover:text-primary dark:hover:text-primary-fixed transition-colors duration-200 cursor-pointer active:opacity-80 pb-sm" href="#">Dashboard</a>
+<a class="text-on-surface-variant dark:text-on-surface-variant font-label-caps text-label-caps hover:text-primary dark:hover:text-primary-fixed transition-colors duration-200 cursor-pointer active:opacity-80 pb-sm" href="#">Lectures</a>
+<a class="text-primary dark:text-primary border-b-2 border-primary pb-sm font-label-caps text-label-caps cursor-pointer active:opacity-80" href="#">Reports</a>
+<a class="text-on-surface-variant dark:text-on-surface-variant font-label-caps text-label-caps hover:text-primary dark:hover:text-primary-fixed transition-colors duration-200 cursor-pointer active:opacity-80 pb-sm" href="#">Settings</a>
+</div>
+<div class="flex gap-sm">
+<span class="material-symbols-outlined text-on-surface-variant cursor-pointer hover:text-primary transition-colors" style="font-variation-settings: 'FILL' 0;">notifications</span>
+<span class="material-symbols-outlined text-on-surface-variant cursor-pointer hover:text-primary transition-colors" style="font-variation-settings: 'FILL' 0;">account_circle</span>
+</div>
+</div>
+</header>
+<!-- Main Content Canvas -->
+<main class="flex-1 p-margin lg:p-xl max-w-[1440px] mx-auto w-full">
+<div class="mb-lg">
+<h1 class="font-headline-lg text-headline-lg font-bold text-on-surface">Audit log</h1>
+<p class="font-body-md text-body-md text-on-surface-variant mt-xs">Append-only. Records are never edited or deleted.</p>
+</div>
+<!-- Toolbar -->
+<div class="bg-[#08222A] border border-[#163C45] rounded p-md mb-md flex flex-wrap gap-md items-center">
+<div class="flex-1 min-w-[250px] relative">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-sm" style="font-variation-settings: 'FILL' 0;">search</span>
+<input class="w-full bg-[#08222A] text-on-surface font-body-md text-body-md pl-10 pr-3 py-2 border input-border rounded placeholder-on-surface-variant" placeholder="Search by actor, action or entity" type="text"/>
+</div>
+<div class="flex gap-sm flex-wrap">
+<select class="bg-[#08222A] text-on-surface font-body-md text-body-md py-2 pl-3 pr-8 border input-border rounded appearance-none cursor-pointer">
+<option>Action: All</option>
+</select>
+<select class="bg-[#08222A] text-on-surface font-body-md text-body-md py-2 pl-3 pr-8 border input-border rounded appearance-none cursor-pointer">
+<option>Actor: All</option>
+</select>
+<select class="bg-[#08222A] text-on-surface font-body-md text-body-md py-2 pl-3 pr-8 border input-border rounded appearance-none cursor-pointer">
+<option>Date: Last 7 days</option>
+</select>
+</div>
+</div>
+<!-- Data Table Container -->
+<div class="bg-[#08222A] border border-[#163C45] rounded overflow-hidden">
+<div class="overflow-x-auto w-full">
+<table class="w-full text-left border-collapse min-w-[900px]">
+<thead>
+<tr class="table-row-border bg-[#03151A]/50">
+<th class="py-3 px-4 font-label-caps text-label-caps text-on-surface-variant uppercase tracking-wider">Time</th>
+<th class="py-3 px-4 font-label-caps text-label-caps text-on-surface-variant uppercase tracking-wider">Actor</th>
+<th class="py-3 px-4 font-label-caps text-label-caps text-on-surface-variant uppercase tracking-wider">Action</th>
+<th class="py-3 px-4 font-label-caps text-label-caps text-on-surface-variant uppercase tracking-wider">Entity</th>
+<th class="py-3 px-4 font-label-caps text-label-caps text-on-surface-variant uppercase tracking-wider text-right">Details</th>
+</tr>
+</thead>
+<tbody class="font-body-md text-body-md">
+<!-- Row 1 (Expanded) -->
+<tr class="bg-[#0D2B33]">
+<td class="py-3 px-4 font-data-mono text-data-mono tabular-nums whitespace-nowrap">22 Aug 2026, 11:42</td>
+<td class="py-3 px-4 whitespace-nowrap">Ananya Rao <span class="text-on-surface-variant text-xs ml-1">(Admin)</span></td>
+<td class="py-3 px-4">
+<span class="inline-block bg-surface-bright text-primary px-2 py-0.5 rounded-sm font-data-mono text-[11px] tracking-wide">CAPABILITY_GRANTED</span>
+</td>
+<td class="py-3 px-4">Meera Krishnan</td>
+<td class="py-3 px-4 text-right">VIEW_ALL_REPORTS</td>
+</tr>
+<!-- Expanded Nested Panel -->
+<tr class="table-row-border bg-[#0D2B33]">
+<td class="py-4 px-6 pb-6" colspan="5">
+<div class="bg-surface-container border border-outline-variant/30 rounded p-4 font-data-mono text-[13px]">
+<div class="grid grid-cols-2 gap-4">
+<div>
+<div class="text-on-surface-variant text-[11px] mb-1">PREVIOUS:</div>
+<div class="text-on-surface">null</div>
+</div>
+<div>
+<div class="text-on-surface-variant text-[11px] mb-1">CURRENT:</div>
+<div class="text-primary">[VIEW_ALL_REPORTS]</div>
+</div>
+</div>
+</div>
+</td>
+</tr>
+<!-- Row 2 -->
+<tr class="table-row-border table-row-hover cursor-default transition-colors">
+<td class="py-3 px-4 font-data-mono text-data-mono tabular-nums whitespace-nowrap">22 Aug 2026, 10:02</td>
+<td class="py-3 px-4 whitespace-nowrap">Ananya Rao <span class="text-on-surface-variant text-xs ml-1">(Faculty)</span></td>
+<td class="py-3 px-4">
+<span class="inline-block bg-surface-bright text-primary px-2 py-0.5 rounded-sm font-data-mono text-[11px] tracking-wide">LECTURE_STARTED</span>
+</td>
+<td class="py-3 px-4 truncate max-w-[200px]" title="Building Scalable Systems with Go">Building Scalable Systems with Go</td>
+<td class="py-3 px-4 text-right text-on-surface-variant">—</td>
+</tr>
+<!-- Row 3 -->
+<tr class="table-row-border table-row-hover cursor-default transition-colors">
+<td class="py-3 px-4 font-data-mono text-data-mono tabular-nums whitespace-nowrap">21 Aug 2026, 16:31</td>
+<td class="py-3 px-4 whitespace-nowrap">Ananya Rao <span class="text-on-surface-variant text-xs ml-1">(Admin)</span></td>
+<td class="py-3 px-4">
+<span class="inline-block bg-surface-bright text-error px-2 py-0.5 rounded-sm font-data-mono text-[11px] tracking-wide">CAPABILITY_REVOKED</span>
+</td>
+<td class="py-3 px-4">Suresh Babu</td>
+<td class="py-3 px-4 text-right">EXPORT_ATTENDANCE</td>
+</tr>
+<!-- Row 4 -->
+<tr class="table-row-border table-row-hover cursor-default transition-colors">
+<td class="py-3 px-4 font-data-mono text-data-mono tabular-nums whitespace-nowrap">20 Aug 2026, 09:15</td>
+<td class="py-3 px-4 whitespace-nowrap">Meera Krishnan <span class="text-on-surface-variant text-xs ml-1">(Faculty)</span></td>
+<td class="py-3 px-4">
+<span class="inline-block bg-surface-bright text-primary-fixed-dim px-2 py-0.5 rounded-sm font-data-mono text-[11px] tracking-wide">STUDENT_PIN_RESET</span>
+</td>
+<td class="py-3 px-4">21CS008</td>
+<td class="py-3 px-4 text-right text-on-surface-variant">—</td>
+</tr>
+<!-- Row 5 -->
+<tr class="table-row-border table-row-hover cursor-default transition-colors">
+<td class="py-3 px-4 font-data-mono text-data-mono tabular-nums whitespace-nowrap">19 Aug 2026, 14:07</td>
+<td class="py-3 px-4 whitespace-nowrap text-on-surface-variant italic">system</td>
+<td class="py-3 px-4">
+<span class="inline-block bg-surface-bright text-tertiary-fixed-dim px-2 py-0.5 rounded-sm font-data-mono text-[11px] tracking-wide">SESSION_FINALISED</span>
+</td>
+<td class="py-3 px-4 truncate max-w-[200px]" title="Cloud Native Foundations">Cloud Native Foundations</td>
+<td class="py-3 px-4 text-right font-data-mono text-data-mono text-xs text-on-surface-variant">61 records</td>
+</tr>
+<!-- Row 6 -->
+<tr class="table-row-border table-row-hover cursor-default transition-colors">
+<td class="py-3 px-4 font-data-mono text-data-mono tabular-nums whitespace-nowrap">18 Aug 2026, 09:30</td>
+<td class="py-3 px-4 whitespace-nowrap">Ananya Rao <span class="text-on-surface-variant text-xs ml-1">(Admin)</span></td>
+<td class="py-3 px-4">
+<span class="inline-block bg-surface-bright text-primary px-2 py-0.5 rounded-sm font-data-mono text-[11px] tracking-wide">NETWORK_ADDED</span>
+</td>
+<td class="py-3 px-4">Library Annexe</td>
+<td class="py-3 px-4 text-right font-data-mono text-data-mono text-xs">198.51.100.64/28</td>
+</tr>
+<!-- Row 7 -->
+<tr class="table-row-border table-row-hover cursor-default transition-colors">
+<td class="py-3 px-4 font-data-mono text-data-mono tabular-nums whitespace-nowrap">17 Aug 2026, 15:45</td>
+<td class="py-3 px-4 whitespace-nowrap text-on-surface-variant italic">system</td>
+<td class="py-3 px-4">
+<span class="inline-block bg-surface-bright text-tertiary px-2 py-0.5 rounded-sm font-data-mono text-[11px] tracking-wide">AUTOMATED_VERIFICATION</span>
+</td>
+<td class="py-3 px-4">Workshop A</td>
+<td class="py-3 px-4 text-right font-data-mono text-data-mono text-xs text-on-surface-variant">45 successful</td>
+</tr>
+<!-- Row 8 -->
+<tr class="table-row-border table-row-hover cursor-default transition-colors border-b-0">
+<td class="py-3 px-4 font-data-mono text-data-mono tabular-nums whitespace-nowrap">16 Aug 2026, 10:15</td>
+<td class="py-3 px-4 whitespace-nowrap">Meera Krishnan <span class="text-on-surface-variant text-xs ml-1">(Faculty)</span></td>
+<td class="py-3 px-4">
+<span class="inline-block bg-surface-bright text-error-container px-2 py-0.5 rounded-sm font-data-mono text-[11px] tracking-wide">LECTURE_CANCELLED</span>
+</td>
+<td class="py-3 px-4">Discrete Math</td>
+<td class="py-3 px-4 text-right text-on-surface-variant">—</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div class="mt-4 flex justify-between items-center text-on-surface-variant font-data-mono text-xs">
+<div>Showing 8 of 1,245 records</div>
+<div class="flex gap-2">
+<span class="material-symbols-outlined cursor-not-allowed opacity-50" style="font-variation-settings: 'FILL' 0;">chevron_left</span>
+<span class="material-symbols-outlined cursor-pointer hover:text-primary transition-colors" style="font-variation-settings: 'FILL' 0;">chevron_right</span>
+</div>
+</div>
+</main>
+</div>
+<!-- BottomNavBar Component for Mobile Fallback (Hidden on md+) -->
+<nav class="bg-background dark:bg-background fixed bottom-0 w-full z-50 h-16 border-t border-outline-variant dark:border-outline-variant flex justify-around items-center px-gutter md:hidden">
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-on-surface-variant active:bg-surface-container-highest scale-95 active:scale-90 transition-transform" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">home</span>
+<span class="font-label-caps text-label-caps">Home</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-on-surface-variant active:bg-surface-container-highest scale-95 active:scale-90 transition-transform" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">qr_code_scanner</span>
+<span class="font-label-caps text-label-caps">Scan</span>
+</a>
+<a class="flex flex-col items-center justify-center text-primary dark:text-primary bg-on-secondary dark:bg-on-secondary rounded-lg px-3 py-1 scale-95 active:scale-90 transition-transform" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">history</span>
+<span class="font-label-caps text-label-caps">History</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-on-surface-variant active:bg-surface-container-highest scale-95 active:scale-90 transition-transform" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">person</span>
+<span class="font-label-caps text-label-caps">Profile</span>
+</a>
+</nav>
+</body></html>

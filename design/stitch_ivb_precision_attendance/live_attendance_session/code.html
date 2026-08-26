@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Live Attendance Session</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+          darkMode: "class",
+          theme: {
+            extend: {
+              "colors": {
+                      "surface-container-low": "#0b1e23",
+                      "on-primary": "#003735",
+                      "on-error-container": "#ffdad6",
+                      "surface-container": "#102227",
+                      "on-tertiary-fixed": "#410007",
+                      "on-primary-fixed": "#00201f",
+                      "primary-container": "#4ed1cb",
+                      "on-error": "#690005",
+                      "primary-fixed-dim": "#58d9d3",
+                      "surface-container-high": "#1b2d32",
+                      "surface": "#04161b",
+                      "on-secondary": "#432c00",
+                      "background": "#04161b",
+                      "on-tertiary": "#660613",
+                      "surface-dim": "#04161b",
+                      "on-secondary-container": "#3a2600",
+                      "on-secondary-fixed": "#281900",
+                      "outline": "#869392",
+                      "tertiary-container": "#ffa7a5",
+                      "on-secondary-fixed-variant": "#604100",
+                      "outline-variant": "#3c4948",
+                      "on-primary-container": "#005754",
+                      "inverse-primary": "#006a66",
+                      "secondary-container": "#bf8607",
+                      "on-tertiary-container": "#8e272c",
+                      "on-background": "#d2e6ed",
+                      "surface-bright": "#2a3c41",
+                      "on-surface-variant": "#bbc9c8",
+                      "surface-container-highest": "#26373d",
+                      "on-primary-fixed-variant": "#00504d",
+                      "tertiary-fixed": "#ffdad8",
+                      "inverse-surface": "#d2e6ed",
+                      "tertiary-fixed-dim": "#ffb3b1",
+                      "secondary-fixed-dim": "#fcbb44",
+                      "on-tertiary-fixed-variant": "#862026",
+                      "surface-variant": "#26373d",
+                      "primary": "#6feee7",
+                      "error-container": "#93000a",
+                      "error": "#ffb4ab",
+                      "surface-tint": "#58d9d3",
+                      "secondary-fixed": "#ffdeac",
+                      "secondary": "#fcbb44",
+                      "surface-container-lowest": "#001115",
+                      "tertiary": "#ffcfcd",
+                      "primary-fixed": "#78f6f0",
+                      "on-surface": "#d2e6ed",
+                      "inverse-on-surface": "#213338"
+              },
+              "borderRadius": {
+                      "DEFAULT": "0.25rem",
+                      "lg": "0.5rem",
+                      "xl": "0.75rem",
+                      "full": "9999px"
+              },
+              "spacing": {
+                      "container-max": "1280px",
+                      "xs": "4px",
+                      "gutter": "16px",
+                      "sm": "8px",
+                      "lg": "24px",
+                      "md": "16px",
+                      "base": "4px",
+                      "xl": "32px"
+              },
+              "fontFamily": {
+                      "body-lg": [
+                              "Geist"
+                      ],
+                      "label-caps": [
+                              "Geist"
+                      ],
+                      "body-md": [
+                              "Geist"
+                      ],
+                      "data-mono": [
+                              "Geist"
+                      ],
+                      "headline-lg": [
+                              "Geist"
+                      ],
+                      "headline-sm": [
+                              "Geist"
+                      ],
+                      "headline-md": [
+                              "Geist"
+                      ]
+              },
+              "fontSize": {
+                      "body-lg": [
+                              "16px",
+                              {
+                                      "lineHeight": "24px",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "label-caps": [
+                              "12px",
+                              {
+                                      "lineHeight": "16px",
+                                      "letterSpacing": "0.05em",
+                                      "fontWeight": "600"
+                              }
+                      ],
+                      "body-md": [
+                              "14px",
+                              {
+                                      "lineHeight": "20px",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "data-mono": [
+                              "14px",
+                              {
+                                      "lineHeight": "20px",
+                                      "fontWeight": "500"
+                              }
+                      ],
+                      "headline-lg": [
+                              "32px",
+                              {
+                                      "lineHeight": "40px",
+                                      "letterSpacing": "-0.02em",
+                                      "fontWeight": "500"
+                              }
+                      ],
+                      "headline-sm": [
+                              "20px",
+                              {
+                                      "lineHeight": "28px",
+                                      "letterSpacing": "-0.01em",
+                                      "fontWeight": "500"
+                              }
+                      ],
+                      "headline-md": [
+                              "24px",
+                              {
+                                      "lineHeight": "32px",
+                                      "letterSpacing": "-0.01em",
+                                      "fontWeight": "500"
+                              }
+                      ]
+              }
+            }
+          }
+        }
+      </script>
+<style>
+        .radial-glow {
+            background: radial-gradient(circle at center, rgba(78, 209, 203, 0.15) 0%, rgba(78, 209, 203, 0) 70%);
+        }
+        .hatching {
+            background-image: repeating-linear-gradient(45deg, transparent, transparent 2px, rgba(147, 169, 188, 0.2) 2px, rgba(147, 169, 188, 0.2) 4px);
+        }
+      </style>
+</head>
+<body class="bg-background text-on-surface font-body-md antialiased h-screen flex flex-col pt-safe-top pb-safe-bottom">
+<!-- Top Navigation (Mobile App Context) -->
+<header class="flex items-center px-md py-md border-b border-[#163C45]">
+<button class="p-xs text-on-surface-variant hover:text-on-surface transition-colors">
+<span class="material-symbols-outlined">arrow_back</span>
+</button>
+<div class="ml-sm flex-1">
+<h1 class="font-headline-sm text-headline-sm text-on-surface truncate">Building Scalable Systems with Go</h1>
+<p class="font-body-md text-body-md text-on-surface-variant truncate">Prof. Ananya Rao · 10:00 AM – 5:00 PM</p>
+</div>
+</header>
+<!-- Main Content Canvas -->
+<main class="flex-1 overflow-y-auto px-md py-lg flex flex-col gap-xl">
+<!-- Progress Ring Section -->
+<section class="relative flex flex-col items-center justify-center py-sm">
+<!-- Radial Glow -->
+<div class="absolute inset-0 radial-glow rounded-full z-0 pointer-events-none w-[320px] h-[320px] left-1/2 -translate-x-1/2 top-1/2 -translate-y-1/2"></div>
+<!-- Status Pill -->
+<div class="relative z-10 flex items-center gap-xs bg-primary-container/20 px-sm py-xs rounded-full mb-md">
+<span class="w-[8px] h-[8px] bg-primary rounded-full animate-pulse"></span>
+<span class="font-label-caps text-label-caps text-primary uppercase">Counting</span>
+</div>
+<!-- SVG Ring -->
+<div class="relative z-10 w-[240px] h-[240px] flex items-center justify-center">
+<svg class="absolute inset-0 w-full h-full transform -rotate-90" viewbox="0 0 100 100">
+<!-- Unfilled Track (#0D2B33) -->
+<circle cx="50" cy="50" fill="none" r="46" stroke="#0D2B33" stroke-width="4"></circle>
+<!-- Filled Track (#4ED1CB) - 53% of circumference -->
+<!-- Circumference = 2 * pi * r = ~289 -->
+<!-- 53% of 289 = ~153 -->
+<circle cx="50" cy="50" fill="none" r="46" stroke="#4ED1CB" stroke-dasharray="153 289" stroke-width="4"></circle>
+</svg>
+<div class="flex flex-col items-center">
+<span class="font-headline-lg text-headline-lg font-data-mono tabular-nums text-on-surface">53.33%</span>
+<span class="font-body-md text-body-md text-on-surface-variant">of 75% required</span>
+</div>
+</div>
+</section>
+<!-- Stats Grid -->
+<section class="grid grid-cols-3 gap-0 border-y border-[#163C45] py-md">
+<div class="flex flex-col items-center px-xs border-r border-[#163C45]">
+<span class="font-label-caps text-label-caps text-on-surface-variant uppercase mb-xs text-center w-full truncate">Verified</span>
+<span class="font-data-mono text-data-mono text-on-surface tabular-nums">3h 12m</span>
+</div>
+<div class="flex flex-col items-center px-xs border-r border-[#163C45]">
+<span class="font-label-caps text-label-caps text-on-surface-variant uppercase mb-xs text-center w-full truncate">Required</span>
+<span class="font-data-mono text-data-mono text-on-surface tabular-nums">4h 30m</span>
+</div>
+<div class="flex flex-col items-center px-xs">
+<span class="font-label-caps text-label-caps text-on-surface-variant uppercase mb-xs text-center w-full truncate">Remaining</span>
+<span class="font-data-mono text-data-mono text-on-surface tabular-nums">1h 18m</span>
+</div>
+</section>
+<!-- Verification Card -->
+<section class="bg-[#08222A] rounded-xl border border-[#163C45] overflow-hidden">
+<div class="bg-[#0D2B33] px-md py-sm border-b border-[#163C45]">
+<h3 class="font-body-md text-body-md text-on-surface font-medium">Verification</h3>
+</div>
+<div class="p-0">
+<div class="flex items-center justify-between px-md py-sm border-b border-[#163C45] last:border-b-0">
+<div class="flex items-center gap-sm">
+<span class="w-[8px] h-[8px] bg-primary rounded-full"></span>
+<span class="font-body-md text-body-md text-on-surface">Session</span>
+</div>
+<span class="font-body-md text-body-md text-primary">Verified</span>
+</div>
+<div class="flex items-center justify-between px-md py-sm border-b border-[#163C45] last:border-b-0">
+<div class="flex items-center gap-sm">
+<span class="w-[8px] h-[8px] border border-on-surface-variant rounded-full"></span>
+<span class="font-body-md text-body-md text-on-surface">Campus network</span>
+</div>
+<span class="font-body-md text-body-md text-on-surface-variant">Not enabled</span>
+</div>
+</div>
+</section>
+<!-- Timeline -->
+<section class="flex flex-col gap-sm mt-xs">
+<div class="flex items-center justify-between px-xs">
+<span class="font-data-mono text-label-caps text-on-surface-variant tabular-nums">10 AM</span>
+<span class="font-data-mono text-label-caps text-on-surface-variant tabular-nums">1 PM</span>
+<span class="font-data-mono text-label-caps text-on-surface-variant tabular-nums">5 PM</span>
+</div>
+<div class="h-[24px] bg-[#0D2B33] rounded-sm flex w-full overflow-hidden border border-[#163C45]">
+<!-- 10:00 to 1:00 (Verified) - roughly 42% of width (3 hours of 7 total) -->
+<div class="h-full bg-primary" style="width: 42.8%;"></div>
+<!-- 1:00 to 2:00 (Lunch) - roughly 14.2% of width (1 hour) -->
+<div class="h-full bg-[#93A9BC] hatching relative border-l border-r border-[#163C45] flex items-center justify-center" style="width: 14.2%;">
+<!-- Subtle label for lunch if space permits, hidden on very small screens -->
+<span class="font-label-caps text-[10px] text-[#04161b] hidden sm:block font-bold">LUNCH</span>
+</div>
+<!-- 2:00 to 5:00 (Remaining/Current) - roughly 42% -->
+<!-- Currently verified for part of this, let's say a small sliver is verified, rest is empty -->
+<div class="h-full bg-primary" style="width: 5%;"></div>
+<div class="h-full bg-transparent flex-1"></div>
+</div>
+</section>
+</main>
+<!-- Bottom Actions -->
+<footer class="px-md py-md border-t border-[#163C45] bg-surface flex flex-col gap-md">
+<p class="font-body-md text-[13px] text-on-surface-variant text-center px-sm">
+            Keep this screen open. Attendance stops counting if you leave the app.
+        </p>
+<button class="w-full py-sm px-md border border-[#163C45] text-on-surface rounded font-body-md font-medium hover:bg-surface-bright transition-colors text-center active:scale-[0.98]">
+            End session
+        </button>
+</footer>
+</body></html>

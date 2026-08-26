@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>IVB Smart Attendance - Login</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+          darkMode: "class",
+          theme: {
+            extend: {
+              "colors": {
+                      "outline": "#869392",
+                      "on-background": "#d2e6ed",
+                      "surface-container-high": "#1b2d32",
+                      "inverse-surface": "#d2e6ed",
+                      "on-tertiary-fixed-variant": "#862026",
+                      "tertiary-fixed-dim": "#ffb3b1",
+                      "primary": "#6feee7",
+                      "on-secondary": "#432c00",
+                      "error-container": "#93000a",
+                      "secondary": "#fcbb44",
+                      "tertiary": "#ffcfcd",
+                      "surface-dim": "#04161b",
+                      "on-tertiary-container": "#8e272c",
+                      "inverse-primary": "#006a66",
+                      "on-secondary-fixed": "#281900",
+                      "surface-container": "#102227",
+                      "surface-tint": "#58d9d3",
+                      "on-error": "#690005",
+                      "surface-variant": "#26373d",
+                      "surface-bright": "#2a3c41",
+                      "on-tertiary": "#660613",
+                      "on-primary-fixed": "#00201f",
+                      "surface-container-lowest": "#001115",
+                      "on-tertiary-fixed": "#410007",
+                      "secondary-fixed": "#ffdeac",
+                      "outline-variant": "#3c4948",
+                      "surface": "#04161b",
+                      "secondary-fixed-dim": "#fcbb44",
+                      "primary-fixed-dim": "#58d9d3",
+                      "primary-container": "#4ed1cb",
+                      "primary-fixed": "#78f6f0",
+                      "inverse-on-surface": "#213338",
+                      "surface-container-low": "#0b1e23",
+                      "on-secondary-container": "#3a2600",
+                      "tertiary-fixed": "#ffdad8",
+                      "error": "#ffb4ab",
+                      "surface-container-highest": "#26373d",
+                      "on-error-container": "#ffdad6",
+                      "secondary-container": "#bf8607",
+                      "on-surface-variant": "#bbc9c8",
+                      "tertiary-container": "#ffa7a5",
+                      "on-primary-container": "#005754",
+                      "on-surface": "#d2e6ed",
+                      "on-primary": "#003735",
+                      "on-primary-fixed-variant": "#00504d",
+                      "on-secondary-fixed-variant": "#604100",
+                      "background": "#04161b"
+              },
+              "borderRadius": {
+                      "DEFAULT": "0.25rem",
+                      "lg": "0.5rem",
+                      "xl": "0.75rem",
+                      "full": "9999px"
+              },
+              "spacing": {
+                      "md": "16px",
+                      "container-max": "1280px",
+                      "sm": "8px",
+                      "base": "4px",
+                      "xl": "32px",
+                      "xs": "4px",
+                      "gutter": "16px",
+                      "lg": "24px"
+              },
+              "fontFamily": {
+                      "label-caps": [
+                              "Geist"
+                      ],
+                      "body-lg": [
+                              "Geist"
+                      ],
+                      "data-mono": [
+                              "Geist"
+                      ],
+                      "headline-sm": [
+                              "Geist"
+                      ],
+                      "headline-lg": [
+                              "Geist"
+                      ],
+                      "headline-md": [
+                              "Geist"
+                      ],
+                      "body-md": [
+                              "Geist"
+                      ]
+              },
+              "fontSize": {
+                      "label-caps": [
+                              "12px",
+                              {
+                                      "lineHeight": "16px",
+                                      "letterSpacing": "0.05em",
+                                      "fontWeight": "600"
+                              }
+                      ],
+                      "body-lg": [
+                              "16px",
+                              {
+                                      "lineHeight": "24px",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "data-mono": [
+                              "14px",
+                              {
+                                      "lineHeight": "20px",
+                                      "fontWeight": "500"
+                              }
+                      ],
+                      "headline-sm": [
+                              "20px",
+                              {
+                                      "lineHeight": "28px",
+                                      "letterSpacing": "-0.01em",
+                                      "fontWeight": "500"
+                              }
+                      ],
+                      "headline-lg": [
+                              "32px",
+                              {
+                                      "lineHeight": "40px",
+                                      "letterSpacing": "-0.02em",
+                                      "fontWeight": "500"
+                              }
+                      ],
+                      "headline-md": [
+                              "24px",
+                              {
+                                      "lineHeight": "32px",
+                                      "letterSpacing": "-0.01em",
+                                      "fontWeight": "500"
+                              }
+                      ],
+                      "body-md": [
+                              "14px",
+                              {
+                                      "lineHeight": "20px",
+                                      "fontWeight": "400"
+                              }
+                      ]
+              }
+      },
+          },
+        }
+      </script>
+<style>
+        body {
+            background-color: #03151A; /* Forcing specific brand dark bg if config doesn't exactly match */
+        }
+        /* Custom input styles for the terminal-modern aesthetic */
+        .input-terminal {
+            background-color: #08222A;
+            border: 1px solid #163C45;
+            color: #d2e6ed;
+            outline: none;
+            transition: border-color 0.2s ease;
+        }
+        .input-terminal:focus {
+            border-color: #4ED1CB;
+            box-shadow: none;
+            ring: none;
+        }
+        .input-terminal::placeholder {
+            color: #869392;
+        }
+        
+        .btn-primary {
+            background-color: #4ED1CB;
+            color: #03151A;
+            transition: background-color 0.2s ease;
+        }
+        .btn-primary:hover {
+            background-color: #7FE3DE;
+        }
+        .btn-primary:active {
+            transform: scale(0.98);
+        }
+    </style>
+</head>
+<body class="bg-background text-on-background min-h-screen flex flex-col antialiased">
+<!-- Main Content Canvas (No Nav Shell per instructions for Login/Transactional) -->
+<main class="flex-grow flex flex-col justify-center px-lg py-xl max-w-md w-full mx-auto relative h-full">
+<!-- Header Section -->
+<header class="mb-xl flex flex-col items-start w-full">
+<img alt="IVB Logo" class="h-[56px] w-[56px] mb-lg object-contain" src="https://lh3.googleusercontent.com/aida/AEtjO1U9l38mDS4sd56JeFw1Hvr5d-U-T8rQI8KSxrWRrVhsxRpxhemM6_W_GxypiiOu6oFQIcJGgsYqV4V1_EDQNg7aOQ286Oh7U26AoyPl2MiqS4fVIOSufyDZzRF8q6GZh2-vJ2nGqXHQThmktVV8ZFLQH1SvJCHwSZbHoZlSHKhngHV9QlPfXiD2hBPZZidlaeZn_7cwka29amIbUOe9w5k5pA1mzic3jIAcO3Y9wZBQKAedg2SAOhEpSg"/>
+<h1 class="font-headline-lg text-headline-lg text-primary mb-xs">IVB Smart Attendance</h1>
+<p class="font-body-md text-body-md text-on-surface-variant">Guest lecture attendance</p>
+</header>
+<!-- Login Form -->
+<form class="w-full space-y-lg flex flex-col">
+<!-- Input 1: Roll Number / Email -->
+<div class="flex flex-col space-y-sm">
+<label class="font-label-caps text-label-caps text-on-background uppercase" for="identifier">Roll Number or Email</label>
+<input class="input-terminal w-full rounded-DEFAULT px-md py-sm font-data-mono text-data-mono h-12" id="identifier" name="identifier" placeholder="21CS047 or name@college.edu" required="" type="text"/>
+</div>
+<!-- Input 2: PIN / Password -->
+<div class="flex flex-col space-y-sm">
+<label class="font-label-caps text-label-caps text-on-background uppercase" for="credentials">PIN or Password</label>
+<div class="relative w-full">
+<input class="input-terminal w-full rounded-DEFAULT pl-md pr-12 py-sm font-data-mono text-data-mono h-12" id="credentials" name="credentials" placeholder="••••••••" required="" type="password"/>
+<button class="absolute right-0 top-0 h-full px-sm flex items-center justify-center text-on-surface-variant hover:text-primary transition-colors focus:outline-none focus:text-primary" id="togglePassword" type="button">
+<span class="material-symbols-outlined" data-icon="visibility" style="font-variation-settings: 'FILL' 0;">visibility</span>
+</button>
+</div>
+</div>
+<!-- Spacer -->
+<div class="h-2"></div>
+<!-- Primary Action -->
+<button class="btn-primary w-full h-12 rounded-DEFAULT font-data-mono text-data-mono font-bold flex items-center justify-center" type="submit">
+                Continue
+            </button>
+<!-- Trouble Link -->
+<div class="text-center mt-md">
+<a class="font-body-md text-body-md text-on-surface-variant hover:text-primary transition-colors cursor-pointer" href="#">
+                    Trouble signing in?
+                </a>
+</div>
+</form>
+<!-- Footer -->
+<footer class="absolute bottom-md left-0 w-full text-center px-lg">
+<p class="font-label-caps text-[10px] leading-tight text-outline-variant tracking-wider uppercase">
+                Attendance is counted by the server, not your device.
+            </p>
+</footer>
+</main>
+<script>
+        // Password toggle micro-interaction
+        document.addEventListener('DOMContentLoaded', () => {
+            const toggleButton = document.getElementById('togglePassword');
+            const passwordInput = document.getElementById('credentials');
+            const iconSpan = toggleButton.querySelector('.material-symbols-outlined');
+
+            toggleButton.addEventListener('click', () => {
+                const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
+                passwordInput.setAttribute('type', type);
+                
+                // Update icon based on state
+                if (type === 'password') {
+                    iconSpan.textContent = 'visibility';
+                    iconSpan.style.fontVariationSettings = "'FILL' 0";
+                } else {
+                    iconSpan.textContent = 'visibility_off';
+                    iconSpan.style.fontVariationSettings = "'FILL' 1";
+                }
+            });
+        });
+    </script>
+</body></html>

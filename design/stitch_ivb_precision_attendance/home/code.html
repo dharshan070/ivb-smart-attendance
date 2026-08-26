@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Attendance Pro - Home</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+          darkMode: "class",
+          theme: {
+            extend: {
+              "colors": {
+                      "surface-container-highest": "#26373d",
+                      "on-tertiary-fixed": "#410007",
+                      "outline-variant": "#3c4948",
+                      "on-tertiary-container": "#8e272c",
+                      "on-background": "#d2e6ed",
+                      "on-secondary-fixed-variant": "#604100",
+                      "surface-bright": "#2a3c41",
+                      "secondary": "#fcbb44",
+                      "on-primary-container": "#005754",
+                      "primary-fixed": "#78f6f0",
+                      "on-primary-fixed": "#00201f",
+                      "on-primary": "#003735",
+                      "background": "#04161b",
+                      "on-surface-variant": "#bbc9c8",
+                      "on-tertiary": "#660613",
+                      "surface-container-lowest": "#001115",
+                      "inverse-primary": "#006a66",
+                      "inverse-on-surface": "#213338",
+                      "on-secondary-fixed": "#281900",
+                      "primary-fixed-dim": "#58d9d3",
+                      "tertiary": "#ffcfcd",
+                      "on-tertiary-fixed-variant": "#862026",
+                      "tertiary-fixed": "#ffdad8",
+                      "error": "#ffb4ab",
+                      "secondary-fixed-dim": "#fcbb44",
+                      "surface-tint": "#58d9d3",
+                      "surface-container-high": "#1b2d32",
+                      "on-primary-fixed-variant": "#00504d",
+                      "tertiary-container": "#ffa7a5",
+                      "primary": "#6feee7",
+                      "error-container": "#93000a",
+                      "surface-container-low": "#0b1e23",
+                      "on-error-container": "#ffdad6",
+                      "inverse-surface": "#d2e6ed",
+                      "surface-dim": "#04161b",
+                      "surface-container": "#102227",
+                      "primary-container": "#4ed1cb",
+                      "outline": "#869392",
+                      "secondary-container": "#bf8607",
+                      "secondary-fixed": "#ffdeac",
+                      "on-error": "#690005",
+                      "surface": "#04161b",
+                      "tertiary-fixed-dim": "#ffb3b1",
+                      "surface-variant": "#26373d",
+                      "on-secondary": "#432c00",
+                      "on-secondary-container": "#3a2600",
+                      "on-surface": "#d2e6ed"
+              },
+              "borderRadius": {
+                      "DEFAULT": "0.25rem",
+                      "lg": "0.5rem",
+                      "xl": "0.75rem",
+                      "full": "9999px"
+              },
+              "spacing": {
+                      "lg": "24px",
+                      "sm": "8px",
+                      "xs": "4px",
+                      "xl": "32px",
+                      "gutter": "16px",
+                      "container-max": "1280px",
+                      "md": "16px",
+                      "base": "4px"
+              },
+              "fontFamily": {
+                      "headline-sm": [
+                              "Geist"
+                      ],
+                      "label-caps": [
+                              "Geist"
+                      ],
+                      "headline-md": [
+                              "Geist"
+                      ],
+                      "body-lg": [
+                              "Geist"
+                      ],
+                      "body-md": [
+                              "Geist"
+                      ],
+                      "headline-lg": [
+                              "Geist"
+                      ],
+                      "data-mono": [
+                              "Geist"
+                      ]
+              },
+              "fontSize": {
+                      "headline-sm": [
+                              "20px",
+                              {
+                                      "lineHeight": "28px",
+                                      "letterSpacing": "-0.01em",
+                                      "fontWeight": "500"
+                              }
+                      ],
+                      "label-caps": [
+                              "12px",
+                              {
+                                      "lineHeight": "16px",
+                                      "letterSpacing": "0.05em",
+                                      "fontWeight": "600"
+                              }
+                      ],
+                      "headline-md": [
+                              "24px",
+                              {
+                                      "lineHeight": "32px",
+                                      "letterSpacing": "-0.01em",
+                                      "fontWeight": "500"
+                              }
+                      ],
+                      "body-lg": [
+                              "16px",
+                              {
+                                      "lineHeight": "24px",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "body-md": [
+                              "14px",
+                              {
+                                      "lineHeight": "20px",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "headline-lg": [
+                              "32px",
+                              {
+                                      "lineHeight": "40px",
+                                      "letterSpacing": "-0.02em",
+                                      "fontWeight": "500"
+                              }
+                      ],
+                      "data-mono": [
+                              "14px",
+                              {
+                                      "lineHeight": "20px",
+                                      "fontWeight": "500"
+                              }
+                      ]
+              }
+      },
+          },
+        }
+    </script>
+<style>
+        body {
+            font-family: 'Geist', sans-serif;
+            background-color: #03151A; /* Enforcing strict dark background */
+        }
+        .tabular-nums {
+            font-variant-numeric: tabular-nums;
+        }
+        .border-hairline {
+            border-color: #163C45;
+        }
+        .bg-surface {
+            background-color: #08222A;
+        }
+        .bg-surface-header {
+            background-color: #0D2B33;
+        }
+        .text-primary-accent {
+            color: #4ED1CB;
+        }
+        .bg-primary-accent {
+            background-color: #4ED1CB;
+        }
+        .bg-primary-accent-hover {
+            background-color: #7FE3DE;
+        }
+        .text-on-primary-accent {
+            color: #03151A;
+        }
+        .border-primary-accent {
+            border-color: #4ED1CB;
+        }
+        .status-present {
+            background-color: rgba(78, 209, 203, 0.15);
+            color: #4ED1CB;
+        }
+        .status-absent {
+            background-color: rgba(255, 123, 123, 0.15);
+            color: #FF7B7B;
+        }
+        
+        /* Utility for 4px grid and exact rounded values requested */
+        .rounded-12 {
+            border-radius: 12px;
+        }
+        
+        /* Hide scrollbar for clean look */
+        ::-webkit-scrollbar {
+            display: none;
+        }
+        * {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="bg-[#03151A] text-on-background min-h-screen pb-24 selection:bg-primary-container selection:text-on-primary-container">
+<!-- TopAppBar -->
+<header class="flex justify-between items-center px-md py-sm w-full sticky top-0 z-40 bg-[#03151A] border-b border-hairline transition-colors duration-200 h-16">
+<div class="flex items-center gap-sm">
+<img alt="IVB Logo" class="h-8 w-8 object-contain rounded" src="https://lh3.googleusercontent.com/aida/AEtjO1U9l38mDS4sd56JeFw1Hvr5d-U-T8rQI8KSxrWRrVhsxRpxhemM6_W_GxypiiOu6oFQIcJGgsYqV4V1_EDQNg7aOQ286Oh7U26AoyPl2MiqS4fVIOSufyDZzRF8q6GZh2-vJ2nGqXHQThmktVV8ZFLQH1SvJCHwSZbHoZlSHKhngHV9QlPfXiD2hBPZZidlaeZn_7cwka29amIbUOe9w5k5pA1mzic3jIAcO3Y9wZBQKAedg2SAOhEpSg"/>
+</div>
+<div class="flex items-center">
+<div class="h-8 w-8 rounded-full overflow-hidden border border-hairline bg-surface-container">
+<img class="h-full w-full object-cover" data-alt="A clean, minimalist 3D rendering of a generic student avatar in a dark mode setting. The avatar features simple, geometric features, wearing a dark hoodie. The lighting is low-key with a subtle cyan rim light on the left side, matching the terminal-modern aesthetic of a tech-focused app. High resolution, stark background." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCy5kpxa_Pfil7eZnrA7ODSwSFFB5ma0c-Gw7KoqO_dwLgcm88FC86UcRg2bKs2UiG2c5xzMzbyunfnERNSU53J5FBDZ0_hJQzR60c9LDsYyZYM_BBwjIybNikd4coCsmUDTENEfjh4ZBI3P_XOy6-Cdepwj0L4PbPcl0xEbbcE8dbavJ3b2KK8GzpTlu571GkxAibwL0Z7CTRl8zn2jklsGwAmOYDNvivjiblkF3_mSn1PYlzeeRg0"/>
+</div>
+</div>
+</header>
+<!-- Main Content Canvas -->
+<main class="px-md pt-lg flex flex-col gap-lg max-w-container-max mx-auto md:px-lg">
+<!-- Greeting Section -->
+<section class="flex flex-col gap-xs">
+<h1 class="font-headline-lg text-headline-lg font-medium text-on-surface">Dharshan V.</h1>
+<p class="font-body-md text-body-md text-on-surface-variant">21CS047 · III CSE-B · Computer Science</p>
+</section>
+<!-- Live Lecture Card (Bento/Glassmorphism style adjusted for strict flat/hairline rule) -->
+<section class="bg-surface border border-hairline rounded-12 relative overflow-hidden flex flex-col group">
+<!-- 3px Left Border Accent -->
+<div class="absolute left-0 top-0 bottom-0 w-[3px] bg-primary-accent"></div>
+<!-- Card Header -->
+<div class="bg-surface-header px-md py-sm flex justify-between items-center border-b border-hairline ml-[3px]">
+<div class="flex items-center gap-2">
+<span class="relative flex h-2 w-2">
+<span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary-accent opacity-75"></span>
+<span class="relative inline-flex rounded-full h-2 w-2 bg-primary-accent"></span>
+</span>
+<span class="font-label-caps text-label-caps text-primary-accent uppercase tracking-wider">Live Now</span>
+</div>
+<span class="font-data-mono text-data-mono tabular-nums text-on-surface-variant flex items-center gap-1">
+<span class="material-symbols-outlined text-[16px]">schedule</span>
+                    10:00 AM – 5:00 PM
+                </span>
+</div>
+<!-- Card Body -->
+<div class="p-md flex flex-col gap-md ml-[3px]">
+<div class="flex flex-col gap-xs">
+<h2 class="font-headline-md text-headline-md font-medium text-on-surface">Building Scalable Systems with Go</h2>
+<p class="font-body-md text-body-md text-on-surface-variant flex items-center gap-1">
+<span class="material-symbols-outlined text-[16px]">person</span>
+                        Prof. Ananya Rao
+                    </p>
+</div>
+<!-- Progress Section -->
+<div class="flex flex-col gap-xs pt-sm">
+<div class="flex justify-between items-end mb-1">
+<span class="font-body-md text-body-md text-on-surface">Session Progress</span>
+<div class="text-right flex flex-col items-end">
+<span class="font-data-mono text-data-mono font-medium text-primary-accent tabular-nums">53.33%</span>
+</div>
+</div>
+<!-- Progress Bar Track -->
+<div class="w-full h-1 bg-[#04161b] rounded-full overflow-hidden border border-hairline relative">
+<!-- Progress Bar Fill -->
+<div class="h-full bg-primary-accent" style="width: 53.33%"></div>
+<!-- Requirement Marker -->
+<div class="absolute top-0 bottom-0 bg-[#869392] w-[2px] z-10" style="left: 75%"></div>
+</div>
+<div class="flex justify-between mt-1">
+<span class="font-label-caps text-[10px] text-on-surface-variant opacity-0">Start</span>
+<span class="font-label-caps text-[10px] text-on-surface-variant ml-auto mr-[20%]" style="transform: translateX(50%);">75% required</span>
+</div>
+</div>
+<button class="w-full mt-sm bg-primary-accent hover:bg-primary-accent-hover text-on-primary-accent font-label-caps text-label-caps py-sm px-md rounded transition-colors duration-200 flex justify-center items-center gap-2">
+                    Open session
+                    <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
+</button>
+</div>
+<!-- Subtle Radial Glow behind content (Design System requested) -->
+<div class="absolute right-0 bottom-0 w-32 h-32 bg-primary-accent opacity-10 blur-2xl pointer-events-none rounded-full translate-x-1/2 translate-y-1/2"></div>
+</section>
+<!-- Stat Tiles Grid -->
+<section class="grid grid-cols-2 gap-sm">
+<div class="bg-surface border border-hairline rounded-12 p-md flex flex-col gap-xs hover:bg-[#0D2B33] transition-colors duration-200">
+<span class="font-label-caps text-label-caps text-on-surface-variant flex items-center gap-1">
+<span class="material-symbols-outlined text-[16px]">bar_chart</span>
+                    Overall attendance
+                </span>
+<span class="font-headline-lg text-headline-lg font-medium text-on-surface tabular-nums mt-1">82.4%</span>
+</div>
+<div class="bg-surface border border-hairline rounded-12 p-md flex flex-col gap-xs hover:bg-[#0D2B33] transition-colors duration-200">
+<span class="font-label-caps text-label-caps text-on-surface-variant flex items-center gap-1">
+<span class="material-symbols-outlined text-[16px]">history_edu</span>
+                    Lectures attended
+                </span>
+<span class="font-headline-lg text-headline-lg font-medium text-on-surface tabular-nums mt-1">
+                    14 <span class="text-on-surface-variant font-headline-sm text-headline-sm">/ 17</span>
+</span>
+</div>
+</section>
+<!-- Recent Section -->
+<section class="flex flex-col gap-sm">
+<h3 class="font-headline-sm text-headline-sm font-medium text-on-surface px-xs">Recent</h3>
+<div class="bg-surface border border-hairline rounded-12 flex flex-col overflow-hidden">
+<!-- Row 1 -->
+<div class="p-md flex items-center justify-between border-b border-hairline hover:bg-[#0D2B33] transition-colors duration-150">
+<div class="flex flex-col gap-xs w-1/2">
+<span class="font-body-md text-body-md font-medium text-on-surface truncate">Distributed Systems Workshop</span>
+<span class="font-data-mono text-[12px] text-on-surface-variant tabular-nums flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">event</span>
+                            14 Aug
+                        </span>
+</div>
+<div class="flex items-center gap-md">
+<span class="font-data-mono text-data-mono tabular-nums text-on-surface">91.2%</span>
+<span class="status-present font-label-caps text-[10px] px-2 py-1 rounded-full uppercase w-16 text-center border border-[#4ED1CB]/20">Present</span>
+</div>
+</div>
+<!-- Row 2 -->
+<div class="p-md flex items-center justify-between border-b border-hairline hover:bg-[#0D2B33] transition-colors duration-150">
+<div class="flex flex-col gap-xs w-1/2">
+<span class="font-body-md text-body-md font-medium text-on-surface truncate">Cloud Native Foundations</span>
+<span class="font-data-mono text-[12px] text-on-surface-variant tabular-nums flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">event</span>
+                            07 Aug
+                        </span>
+</div>
+<div class="flex items-center gap-md">
+<span class="font-data-mono text-data-mono tabular-nums text-on-surface">68.4%</span>
+<span class="status-absent font-label-caps text-[10px] px-2 py-1 rounded-full uppercase w-16 text-center border border-[#FF7B7B]/20">Absent</span>
+</div>
+</div>
+<!-- Row 3 -->
+<div class="p-md flex items-center justify-between hover:bg-[#0D2B33] transition-colors duration-150">
+<div class="flex flex-col gap-xs w-1/2">
+<span class="font-body-md text-body-md font-medium text-on-surface truncate">Intro to Kubernetes</span>
+<span class="font-data-mono text-[12px] text-on-surface-variant tabular-nums flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">event</span>
+                            31 Jul
+                        </span>
+</div>
+<div class="flex items-center gap-md">
+<span class="font-data-mono text-data-mono tabular-nums text-on-surface">88.9%</span>
+<span class="status-present font-label-caps text-[10px] px-2 py-1 rounded-full uppercase w-16 text-center border border-[#4ED1CB]/20">Present</span>
+</div>
+</div>
+</div>
+</section>
+</main>
+<!-- BottomNavBar -->
+<nav class="fixed bottom-0 left-0 w-full flex justify-around items-center px-md pb-md pt-sm bg-surface-container dark:bg-surface-container z-50 transition-colors duration-200">
+<!-- Dashboard (Active) -->
+<button class="flex flex-col items-center justify-center bg-secondary-container dark:bg-secondary-container text-on-secondary-container dark:text-on-secondary-container rounded-xl px-lg py-xs active:scale-95 transition-transform duration-150 group">
+<span class="material-symbols-outlined mb-1 group-hover:scale-110 transition-transform duration-200" style="font-variation-settings: 'FILL' 1;">dashboard</span>
+<span class="font-label-caps text-label-caps">Dashboard</span>
+</button>
+<!-- Logs (Inactive) -->
+<button class="flex flex-col items-center justify-center text-on-surface-variant dark:text-on-surface-variant px-lg py-xs hover:bg-surface-bright dark:hover:bg-surface-bright rounded-xl active:scale-95 transition-all duration-150 group">
+<span class="material-symbols-outlined mb-1 group-hover:scale-110 transition-transform duration-200">receipt_long</span>
+<span class="font-label-caps text-label-caps">Logs</span>
+</button>
+<!-- Check-in (Inactive) -->
+<button class="flex flex-col items-center justify-center text-on-surface-variant dark:text-on-surface-variant px-lg py-xs hover:bg-surface-bright dark:hover:bg-surface-bright rounded-xl active:scale-95 transition-all duration-150 group">
+<span class="material-symbols-outlined mb-1 group-hover:scale-110 transition-transform duration-200">qr_code_scanner</span>
+<span class="font-label-caps text-label-caps">Check-in</span>
+</button>
+<!-- Profile (Inactive) -->
+<button class="flex flex-col items-center justify-center text-on-surface-variant dark:text-on-surface-variant px-lg py-xs hover:bg-surface-bright dark:hover:bg-surface-bright rounded-xl active:scale-95 transition-all duration-150 group">
+<span class="material-symbols-outlined mb-1 group-hover:scale-110 transition-transform duration-200">person</span>
+<span class="font-label-caps text-label-caps">Profile</span>
+</button>
+</nav>
+</body></html>

@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>IVB - New Guest Lecture</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@100..900&amp;family=Geist+Mono:wght@100..900&amp;family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+          darkMode: "class",
+          theme: {
+            extend: {
+              "colors": {
+                      "tertiary-fixed-dim": "#a7cdd8",
+                      "surface-bright": "#2a3c41",
+                      "primary": "#6feee7",
+                      "on-surface": "#d2e6ed",
+                      "surface-container-lowest": "#001115",
+                      "inverse-surface": "#d2e6ed",
+                      "on-secondary-fixed-variant": "#2f4b53",
+                      "on-primary-container": "#005754",
+                      "on-tertiary-container": "#2e525b",
+                      "tertiary-container": "#9fc4cf",
+                      "secondary-fixed": "#cae7f2",
+                      "secondary-container": "#314d56",
+                      "surface-container-low": "#0b1e23",
+                      "on-primary": "#003735",
+                      "on-tertiary-fixed-variant": "#274c55",
+                      "on-error": "#690005",
+                      "on-background": "#d2e6ed",
+                      "surface-container": "#102227",
+                      "secondary-fixed-dim": "#aecbd6",
+                      "on-secondary": "#18343c",
+                      "tertiary-fixed": "#c3e9f4",
+                      "secondary": "#aecbd6",
+                      "surface-tint": "#58d9d3",
+                      "outline-variant": "#3c4948",
+                      "inverse-on-surface": "#213338",
+                      "surface": "#04161b",
+                      "outline": "#869392",
+                      "tertiary": "#bae0eb",
+                      "surface-container-high": "#1b2d32",
+                      "surface-variant": "#26373d",
+                      "primary-container": "#4ed1cb",
+                      "inverse-primary": "#006a66",
+                      "primary-fixed": "#78f6f0",
+                      "error-container": "#93000a",
+                      "surface-container-highest": "#26373d",
+                      "error": "#ffb4ab",
+                      "on-tertiary": "#0d353e",
+                      "on-secondary-fixed": "#001f27",
+                      "surface-dim": "#04161b",
+                      "on-error-container": "#ffdad6",
+                      "on-surface-variant": "#bbc9c8",
+                      "on-tertiary-fixed": "#001f26",
+                      "on-secondary-container": "#a0bdc7",
+                      "on-primary-fixed-variant": "#00504d",
+                      "primary-fixed-dim": "#58d9d3",
+                      "on-primary-fixed": "#00201f",
+                      "background": "#04161b"
+              },
+              "borderRadius": {
+                      "DEFAULT": "0.25rem",
+                      "lg": "0.5rem",
+                      "xl": "0.75rem",
+                      "full": "9999px"
+              },
+              "spacing": {
+                      "xs": "4px",
+                      "xl": "32px",
+                      "sm": "8px",
+                      "margin": "24px",
+                      "base": "4px",
+                      "gutter": "16px",
+                      "lg": "24px",
+                      "md": "16px"
+              },
+              "fontFamily": {
+                      "headline-lg": [
+                              "Geist"
+                      ],
+                      "body-lg": [
+                              "Inter"
+                      ],
+                      "label-caps": [
+                              "Geist"
+                      ],
+                      "headline-lg-mobile": [
+                              "Geist"
+                      ],
+                      "body-md": [
+                              "Inter"
+                      ],
+                      "data-mono": [
+                              "Geist Mono"
+                      ],
+                      "headline-md": [
+                              "Geist"
+                      ]
+              },
+              "fontSize": {
+                      "headline-lg": [
+                              "24px",
+                              {
+                                      "lineHeight": "32px",
+                                      "letterSpacing": "-0.02em",
+                                      "fontWeight": "500"
+                              }
+                      ],
+                      "body-lg": [
+                              "16px",
+                              {
+                                      "lineHeight": "24px",
+                                      "letterSpacing": "0",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "label-caps": [
+                              "11px",
+                              {
+                                      "lineHeight": "16px",
+                                      "letterSpacing": "0.05em",
+                                      "fontWeight": "600"
+                              }
+                      ],
+                      "headline-lg-mobile": [
+                              "20px",
+                              {
+                                      "lineHeight": "28px",
+                                      "fontWeight": "500"
+                              }
+                      ],
+                      "body-md": [
+                              "14px",
+                              {
+                                      "lineHeight": "20px",
+                                      "letterSpacing": "0",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "data-mono": [
+                              "14px",
+                              {
+                                      "lineHeight": "20px",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "headline-md": [
+                              "20px",
+                              {
+                                      "lineHeight": "28px",
+                                      "letterSpacing": "-0.01em",
+                                      "fontWeight": "500"
+                              }
+                      ]
+              }
+            },
+          }
+        }
+      </script>
+<style>
+        body {
+            background-color: #03151A;
+            color: #d2e6ed;
+            font-feature-settings: "tnum" 1;
+        }
+        
+        /* Custom scrollbar for textareas */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #04161b; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #26373d; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #3c4948; 
+        }
+
+        /* Custom toggle switch */
+        .toggle-checkbox:checked {
+            right: 0;
+            border-color: #4ed1cb;
+        }
+        .toggle-checkbox:checked + .toggle-label {
+            background-color: #4ed1cb;
+        }
+        .toggle-checkbox:checked + .toggle-label:after {
+            transform: translateX(100%);
+            border-color: white;
+        }
+        .toggle-label {
+            width: 36px;
+            height: 20px;
+            background-color: #26373d;
+            border-radius: 9999px;
+            position: relative;
+            cursor: pointer;
+            transition: background-color 0.2s ease-in-out;
+        }
+        .toggle-label:after {
+            content: '';
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 16px;
+            height: 16px;
+            background-color: #03151A;
+            border-radius: 50%;
+            transition: transform 0.2s ease-in-out;
+        }
+
+        /* Custom range slider */
+        input[type=range] {
+            -webkit-appearance: none;
+            width: 100%;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 16px;
+            width: 16px;
+            border-radius: 50%;
+            background: #4ed1cb;
+            cursor: pointer;
+            margin-top: -6px;
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 4px;
+            cursor: pointer;
+            background: #26373d;
+            border-radius: 2px;
+        }
+        input[type=range]:focus {
+            outline: none;
+        }
+      </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-lg font-body-lg text-body-lg">
+<!-- Top Navigation (Shell logic suppressed due to transactional intent, but keeping header context for "IVB") -->
+<!-- Main Panel -->
+<main class="w-full max-w-[720px] bg-[#08222A] border border-[#163C45] rounded-[12px] flex flex-col mx-auto">
+<!-- Header -->
+<header class="p-lg border-b border-[#163C45]">
+<h1 class="font-headline-lg text-headline-lg text-on-surface mb-xs">New guest lecture</h1>
+<p class="font-body-md text-body-md text-on-surface-variant">Times are the college's local time. The server clock is what counts.</p>
+</header>
+<!-- Form Body -->
+<div class="p-lg flex flex-col gap-xl">
+<!-- Basic Details -->
+<div class="flex flex-col gap-md">
+<div class="flex flex-col gap-xs">
+<label class="font-label-caps text-label-caps text-on-surface-variant uppercase tracking-wider" for="lecture_title">Lecture title</label>
+<input class="w-full bg-[#08222A] border border-[#163C45] rounded-[4px] px-sm py-[6px] text-on-surface focus:border-primary focus:ring-0 font-body-lg text-body-lg transition-colors" id="lecture_title" type="text" value="Building Scalable Systems with Go"/>
+</div>
+<div class="flex flex-col gap-xs">
+<label class="font-label-caps text-label-caps text-on-surface-variant uppercase tracking-wider" for="description">Description</label>
+<textarea class="w-full bg-[#08222A] border border-[#163C45] rounded-[4px] px-sm py-[6px] text-on-surface focus:border-primary focus:ring-0 font-body-lg text-body-lg transition-colors resize-none" id="description" rows="2"></textarea>
+</div>
+<div class="flex flex-col gap-xs">
+<label class="font-label-caps text-label-caps text-on-surface-variant uppercase tracking-wider" for="faculty">Faculty</label>
+<select class="w-full bg-[#08222A] border border-[#163C45] rounded-[4px] px-sm py-[6px] text-on-surface focus:border-primary focus:ring-0 font-body-lg text-body-lg transition-colors appearance-none" id="faculty">
+<option>Prof. Ananya Rao</option>
+<option>Dr. Marcus Chen</option>
+<option>Sarah Jenkins (Guest)</option>
+</select>
+</div>
+</div>
+<!-- Schedule -->
+<div class="flex flex-row gap-lg">
+<div class="flex flex-col gap-xs flex-1">
+<label class="font-label-caps text-label-caps text-on-surface-variant uppercase tracking-wider" for="starts">Starts</label>
+<input class="w-full bg-[#08222A] border border-[#163C45] rounded-[4px] px-sm py-[6px] text-on-surface focus:border-primary focus:ring-0 font-data-mono text-data-mono transition-colors tabular-nums" id="starts" type="text" value="22 Aug 2026, 10:00 AM"/>
+</div>
+<div class="flex flex-col gap-xs flex-1">
+<label class="font-label-caps text-label-caps text-on-surface-variant uppercase tracking-wider" for="ends">Ends</label>
+<input class="w-full bg-[#08222A] border border-[#163C45] rounded-[4px] px-sm py-[6px] text-on-surface focus:border-primary focus:ring-0 font-data-mono text-data-mono transition-colors tabular-nums" id="ends" type="text" value="22 Aug 2026, 5:00 PM"/>
+</div>
+</div>
+<!-- Lunch Break Sub-panel -->
+<div class="bg-[#0D2B33] border border-[#163C45] rounded-[8px] p-md flex flex-col gap-md">
+<div class="flex justify-between items-center">
+<h3 class="font-headline-md text-headline-md text-on-surface">Lunch break</h3>
+<div class="relative inline-block w-9 align-middle select-none">
+<input checked="" class="toggle-checkbox absolute block w-4 h-4 rounded-full bg-white border-4 appearance-none cursor-pointer z-10 opacity-0" id="lunch_toggle" name="toggle" type="checkbox"/>
+<label class="toggle-label block overflow-hidden h-5 rounded-full bg-surface-variant cursor-pointer" for="lunch_toggle"></label>
+</div>
+</div>
+<div class="flex flex-row gap-lg">
+<div class="flex flex-col gap-xs flex-1">
+<input class="w-full bg-[#08222A] border border-[#163C45] rounded-[4px] px-sm py-[6px] text-on-surface focus:border-primary focus:ring-0 font-data-mono text-data-mono transition-colors tabular-nums text-center" id="lunch_starts" type="text" value="1:00 PM"/>
+</div>
+<div class="flex items-center justify-center text-on-surface-variant">
+<span class="material-symbols-outlined text-sm">arrow_forward</span>
+</div>
+<div class="flex flex-col gap-xs flex-1">
+<input class="w-full bg-[#08222A] border border-[#163C45] rounded-[4px] px-sm py-[6px] text-on-surface focus:border-primary focus:ring-0 font-data-mono text-data-mono transition-colors tabular-nums text-center" id="lunch_ends" type="text" value="2:00 PM"/>
+</div>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant">Lunch is excluded from countable time. Students are not penalised for it.</p>
+</div>
+<!-- Attendance Threshold -->
+<div class="flex flex-col gap-sm">
+<div class="flex justify-between items-end mb-xs">
+<label class="font-label-caps text-label-caps text-on-surface-variant uppercase tracking-wider">Attendance threshold</label>
+<span class="font-data-mono text-data-mono text-primary tabular-nums">75%</span>
+</div>
+<div class="flex items-center gap-lg">
+<div class="flex-1">
+<input class="w-full" max="100" min="0" type="range" value="75"/>
+</div>
+<div class="flex gap-sm">
+<button class="px-sm py-1 bg-[#0D2B33] border border-[#163C45] rounded-[4px] font-data-mono text-data-mono text-on-surface-variant hover:text-on-surface transition-colors tabular-nums">70%</button>
+<button class="px-sm py-1 bg-[#0D2B33] border border-primary rounded-[4px] font-data-mono text-data-mono text-primary transition-colors tabular-nums">75%</button>
+<button class="px-sm py-1 bg-[#0D2B33] border border-[#163C45] rounded-[4px] font-data-mono text-data-mono text-on-surface-variant hover:text-on-surface transition-colors tabular-nums">80%</button>
+</div>
+</div>
+</div>
+<!-- Summary Strip -->
+<div class="bg-[#0D2B33] border-l-[3px] border-l-[#4ED1CB] rounded-r-[4px] p-sm flex justify-between items-center">
+<div class="flex flex-col">
+<span class="font-label-caps text-label-caps text-on-surface-variant uppercase">Countable time</span>
+<span class="font-data-mono text-data-mono text-on-surface tabular-nums">6h 00m</span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-caps text-label-caps text-on-surface-variant uppercase">Required at 75%</span>
+<span class="font-data-mono text-data-mono text-on-surface tabular-nums">4h 30m</span>
+</div>
+<div class="flex flex-col text-right">
+<span class="font-label-caps text-label-caps text-on-surface-variant uppercase">Lunch excluded</span>
+<span class="font-data-mono text-data-mono text-on-surface-variant tabular-nums">1h 00m</span>
+</div>
+</div>
+<!-- Security Toggles -->
+<div class="flex flex-col gap-md pt-md border-t border-[#163C45]">
+<div class="flex justify-between items-center opacity-60">
+<div class="flex flex-col">
+<span class="font-body-lg text-body-lg text-on-surface">Require campus network verification</span>
+<span class="font-label-caps text-label-caps text-on-surface-variant uppercase">Not enabled</span>
+</div>
+<div class="relative inline-block w-9 align-middle select-none grayscale">
+<input class="toggle-checkbox absolute block w-4 h-4 rounded-full bg-white border-4 appearance-none cursor-pointer z-10 opacity-0" id="network_toggle" name="network_toggle" type="checkbox"/>
+<label class="toggle-label block overflow-hidden h-5 rounded-full bg-surface-variant cursor-pointer" for="network_toggle"></label>
+</div>
+</div>
+<div class="flex justify-between items-center opacity-60">
+<div class="flex flex-col">
+<span class="font-body-lg text-body-lg text-on-surface">Require face verification</span>
+<span class="font-label-caps text-label-caps text-on-surface-variant uppercase">Not enabled</span>
+</div>
+<div class="relative inline-block w-9 align-middle select-none grayscale">
+<input class="toggle-checkbox absolute block w-4 h-4 rounded-full bg-white border-4 appearance-none cursor-pointer z-10 opacity-0" id="face_toggle" name="face_toggle" type="checkbox"/>
+<label class="toggle-label block overflow-hidden h-5 rounded-full bg-surface-variant cursor-pointer" for="face_toggle"></label>
+</div>
+</div>
+</div>
+</div>
+<!-- Footer -->
+<footer class="p-lg border-t border-[#163C45] flex justify-end gap-md rounded-b-[12px] bg-[#08222A]">
+<button class="px-md py-sm bg-transparent border border-[#163C45] rounded-[10px] text-on-surface hover:bg-[#0D2B33] transition-colors font-body-md text-body-md font-medium">Cancel</button>
+<button class="px-md py-sm bg-primary border border-primary rounded-[10px] text-[#03151A] hover:opacity-90 transition-opacity font-body-md text-body-md font-medium">Create lecture</button>
+</footer>
+</main>
+<script>
+        // Simple range slider value update interaction
+        const slider = document.querySelector('input[type="range"]');
+        const sliderValueDisplay = document.querySelector('.flex.justify-between.items-end span.font-data-mono');
+        
+        slider.addEventListener('input', (e) => {
+            sliderValueDisplay.textContent = e.target.value + '%';
+            // In a real app, this would also update the active state of the preset buttons and recalculate times.
+        });
+    </script>
+</body></html>

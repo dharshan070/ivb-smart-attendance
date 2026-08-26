@@ -1,26 +1,43 @@
 {
-  "name": "app-tmp",
+  "name": "ivb-smart-attendance",
   "version": "0.1.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "seed": "tsx --conditions=react-server scripts/seed.ts",
+    "e2e": "tsx --conditions=react-server scripts/e2e.ts",
+    "migrations:dump": "tsx --conditions=react-server scripts/dump-migrations.ts",
+    "check:bundle": "tsx --conditions=react-server scripts/check-bundle.ts",
+    "check:key": "tsx --conditions=react-server scripts/check-key.ts"
   },
   "dependencies": {
+    "@aws-sdk/client-rekognition": "^3.1116.0",
+    "@supabase/supabase-js": "^2.112.3",
     "next": "16.3.2",
+    "otpauth": "^9.5.1",
+    "qrcode": "^1.5.4",
     "react": "19.2.8",
-    "react-dom": "19.2.8"
+    "react-dom": "19.2.8",
+    "server-only": "^0.0.1",
+    "zod": "^4.4.3"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
+    "@types/qrcode": "^1.5.6",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "dotenv": "^17.4.2",
     "eslint": "^9",
     "eslint-config-next": "16.3.2",
     "tailwindcss": "^4",
-    "typescript": "^5"
+    "tsx": "^4.23.12",
+    "typescript": "^5",
+    "vitest": "^4.1.11"
   }
 }

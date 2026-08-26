@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Live Monitoring - Building Scalable Systems with Go</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;family=Geist+Mono:wght@400;500;600&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "on-secondary-container": "#a0bdc7",
+                        "secondary-container": "#314d56",
+                        "tertiary-fixed-dim": "#a7cdd8",
+                        "surface-variant": "#26373d",
+                        "error-container": "#93000a",
+                        "on-primary": "#003735",
+                        "on-primary-fixed-variant": "#00504d",
+                        "outline": "#869392",
+                        "on-tertiary-container": "#2e525b",
+                        "on-background": "#d2e6ed",
+                        "on-error-container": "#ffdad6",
+                        "on-secondary": "#18343c",
+                        "background": "#04161b",
+                        "primary-fixed": "#78f6f0",
+                        "surface-container-low": "#0b1e23",
+                        "inverse-on-surface": "#213338",
+                        "on-tertiary": "#0d353e",
+                        "tertiary-container": "#9fc4cf",
+                        "on-secondary-fixed": "#001f27",
+                        "surface-container-lowest": "#001115",
+                        "on-primary-container": "#005754",
+                        "primary-container": "#4ed1cb",
+                        "on-primary-fixed": "#00201f",
+                        "error": "#ffb4ab",
+                        "primary": "#6feee7",
+                        "surface-tint": "#58d9d3",
+                        "surface-container-high": "#1b2d32",
+                        "secondary": "#aecbd6",
+                        "inverse-primary": "#006a66",
+                        "surface": "#04161b",
+                        "secondary-fixed": "#cae7f2",
+                        "secondary-fixed-dim": "#aecbd6",
+                        "on-surface-variant": "#bbc9c8",
+                        "surface-container-highest": "#26373d",
+                        "on-tertiary-fixed": "#001f26",
+                        "on-surface": "#d2e6ed",
+                        "inverse-surface": "#d2e6ed",
+                        "tertiary": "#bae0eb",
+                        "on-error": "#690005",
+                        "on-secondary-fixed-variant": "#2f4b53",
+                        "surface-dim": "#04161b",
+                        "primary-fixed-dim": "#58d9d3",
+                        "surface-container": "#102227",
+                        "on-tertiary-fixed-variant": "#274c55",
+                        "surface-bright": "#2a3c41",
+                        "outline-variant": "#3c4948",
+                        "tertiary-fixed": "#c3e9f4",
+                        
+                        // Custom palette aliases matching the design prompt
+                        "bg-base": "#03151a",
+                        "panel-bg": "#08222a",
+                        "panel-border": "#163c45",
+                        "panel-hover": "#0d2b33",
+                        "accent-teal": "#4ed1cb",
+                        "accent-amber": "#f2b23c",
+                        "accent-coral": "#ff7b7b",
+                        "text-muted": "#8bafae",
+                        "text-light": "#e6f5f4",
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "sm": "8px",
+                        "base": "4px",
+                        "margin": "24px",
+                        "xl": "32px",
+                        "xs": "4px",
+                        "lg": "24px",
+                        "md": "16px",
+                        "gutter": "16px"
+                    },
+                    "fontFamily": {
+                        "headline-lg-mobile": ["Geist"],
+                        "label-caps": ["Geist"],
+                        "body-md": ["Inter"],
+                        "data-mono": ["Geist Mono"],
+                        "headline-lg": ["Geist"],
+                        "body-lg": ["Inter"],
+                        "headline-md": ["Geist"]
+                    },
+                    "fontSize": {
+                        "headline-lg-mobile": ["20px", {"lineHeight": "28px", "fontWeight": "500"}],
+                        "label-caps": ["11px", {"lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "600"}],
+                        "body-md": ["14px", {"lineHeight": "20px", "letterSpacing": "0", "fontWeight": "400"}],
+                        "data-mono": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+                        "headline-lg": ["24px", {"lineHeight": "32px", "letterSpacing": "-0.02em", "fontWeight": "500"}],
+                        "body-lg": ["16px", {"lineHeight": "24px", "letterSpacing": "0", "fontWeight": "400"}],
+                        "headline-md": ["20px", {"lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "500"}]
+                    }
+                },
+            },
+        }
+    </script>
+<style>
+        .tabular-nums {
+            font-variant-numeric: tabular-nums;
+        }
+        /* Custom scrollbar for tables */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #03151a; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #163c45; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #314d56; 
+        }
+        .pulse-animation {
+            animation: pulse-ring 2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+        }
+        @keyframes pulse-ring {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(78, 209, 203, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 6px rgba(78, 209, 203, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(78, 209, 203, 0); }
+        }
+    </style>
+</head>
+<body class="bg-bg-base text-text-light font-body-md antialiased min-h-screen flex flex-col">
+<!-- Top Navigation (Shared Component) -->
+<header class="bg-background dark:bg-background border-b border-outline-variant dark:border-outline-variant flex justify-between items-center h-16 px-margin max-w-[1440px] mx-auto w-full top-0">
+<div class="flex items-center gap-margin">
+<span class="font-headline-lg text-headline-lg font-bold text-primary dark:text-primary uppercase tracking-tighter">IVB</span>
+<nav class="hidden md:flex gap-margin">
+<a class="text-on-surface-variant dark:text-on-surface-variant hover:text-primary dark:hover:text-primary-fixed transition-colors duration-200 cursor-pointer active:opacity-80" href="#">Dashboard</a>
+<a class="text-primary dark:text-primary border-b-2 border-primary pb-1 hover:text-primary dark:hover:text-primary-fixed transition-colors duration-200 cursor-pointer active:opacity-80" href="#">Lectures</a>
+<a class="text-on-surface-variant dark:text-on-surface-variant hover:text-primary dark:hover:text-primary-fixed transition-colors duration-200 cursor-pointer active:opacity-80" href="#">Reports</a>
+<a class="text-on-surface-variant dark:text-on-surface-variant hover:text-primary dark:hover:text-primary-fixed transition-colors duration-200 cursor-pointer active:opacity-80" href="#">Settings</a>
+</nav>
+</div>
+<div class="flex items-center gap-md">
+<button class="text-on-surface-variant hover:text-primary transition-colors cursor-pointer active:opacity-80">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">notifications</span>
+</button>
+<button class="text-on-surface-variant hover:text-primary transition-colors cursor-pointer active:opacity-80">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">account_circle</span>
+</button>
+</div>
+</header>
+<!-- Main Content Area -->
+<main class="flex-1 flex flex-col px-margin max-w-[1440px] mx-auto w-full py-margin gap-margin">
+<!-- Header Section -->
+<section class="flex flex-col md:flex-row justify-between items-start md:items-center gap-md border-b border-panel-border pb-md">
+<div>
+<div class="flex items-center gap-md mb-2">
+<h1 class="font-headline-lg text-headline-lg text-text-light">Building Scalable Systems with Go</h1>
+<div class="flex items-center gap-xs px-2 py-1 rounded bg-[#08222a] border border-[#163c45]">
+<div class="w-2 h-2 rounded-full bg-accent-teal pulse-animation"></div>
+<span class="font-label-caps text-label-caps text-accent-teal">LIVE</span>
+</div>
+</div>
+<p class="font-data-mono text-data-mono text-text-muted">
+                    10:00 AM – 5:00 PM · Lunch 1:00–2:00 PM · 75% threshold · Elapsed 3h 41m
+                </p>
+</div>
+<div class="flex gap-md">
+<button class="px-4 py-2 border border-panel-border text-text-light bg-transparent hover:bg-panel-hover transition-colors font-body-md rounded">
+                    Export CSV
+                </button>
+<button class="px-4 py-2 border border-accent-coral text-accent-coral bg-transparent hover:bg-[#1a0c0c] transition-colors font-body-md rounded">
+                    Stop lecture
+                </button>
+</div>
+</section>
+<!-- Stats Row -->
+<section class="grid grid-cols-2 md:grid-cols-5 gap-md">
+<!-- Enrolled -->
+<div class="bg-panel-bg border border-panel-border p-md rounded flex flex-col gap-sm">
+<span class="font-label-caps text-label-caps text-text-muted uppercase">Enrolled</span>
+<span class="font-headline-lg text-headline-lg tabular-nums text-text-light">62</span>
+</div>
+<!-- Counting -->
+<div class="bg-panel-bg border border-panel-border p-md rounded flex flex-col gap-sm">
+<span class="font-label-caps text-label-caps text-text-muted uppercase">Counting</span>
+<span class="font-headline-lg text-headline-lg tabular-nums text-accent-teal">48</span>
+</div>
+<!-- Paused -->
+<div class="bg-panel-bg border border-panel-border p-md rounded flex flex-col gap-sm">
+<span class="font-label-caps text-label-caps text-text-muted uppercase">Paused</span>
+<span class="font-headline-lg text-headline-lg tabular-nums text-accent-amber">9</span>
+</div>
+<!-- Threshold met -->
+<div class="bg-panel-bg border border-panel-border p-md rounded flex flex-col gap-sm">
+<span class="font-label-caps text-label-caps text-text-muted uppercase">Threshold met</span>
+<span class="font-headline-lg text-headline-lg tabular-nums text-accent-teal">21</span>
+</div>
+<!-- Not started -->
+<div class="bg-panel-bg border border-panel-border p-md rounded flex flex-col gap-sm">
+<span class="font-label-caps text-label-caps text-text-muted uppercase">Not started</span>
+<span class="font-headline-lg text-headline-lg tabular-nums text-text-muted">5</span>
+</div>
+</section>
+<!-- Main Table Section -->
+<section class="bg-panel-bg border border-panel-border rounded flex-1 overflow-hidden flex flex-col">
+<div class="overflow-x-auto flex-1">
+<table class="w-full text-left border-collapse">
+<thead class="sticky top-0 bg-panel-bg z-10">
+<tr class="border-b border-panel-border">
+<th class="py-md px-md font-label-caps text-label-caps text-text-muted font-normal">Roll No.</th>
+<th class="py-md px-md font-label-caps text-label-caps text-text-muted font-normal">Student</th>
+<th class="py-md px-md font-label-caps text-label-caps text-text-muted font-normal">Status</th>
+<th class="py-md px-md font-label-caps text-label-caps text-text-muted font-normal">Verified</th>
+<th class="py-md px-md font-label-caps text-label-caps text-text-muted font-normal">Percentage</th>
+<th class="py-md px-md font-label-caps text-label-caps text-text-muted font-normal">Last heartbeat</th>
+</tr>
+</thead>
+<tbody class="font-data-mono text-data-mono">
+<!-- Row 1 -->
+<tr class="border-b border-panel-border hover:bg-panel-hover transition-colors group">
+<td class="py-md px-md text-text-muted tabular-nums">21CS012</td>
+<td class="py-md px-md text-text-light">Aarav Menon</td>
+<td class="py-md px-md">
+<span class="inline-flex items-center px-2 py-1 rounded bg-[#08222a] border border-accent-teal text-accent-teal font-label-caps text-label-caps">COUNTING</span>
+</td>
+<td class="py-md px-md tabular-nums">4h 48m</td>
+<td class="py-md px-md text-accent-teal tabular-nums">
+<div class="flex flex-col gap-xs w-24">
+<span>80.00%</span>
+<div class="h-1 w-full bg-bg-base rounded-full overflow-hidden">
+<div class="h-full bg-accent-teal rounded-full" style="width: 80%;"></div>
+</div>
+</div>
+</td>
+<td class="py-md px-md text-text-muted tabular-nums">12s ago</td>
+</tr>
+<!-- Row 2 -->
+<tr class="border-b border-panel-border hover:bg-panel-hover transition-colors group">
+<td class="py-md px-md text-text-muted tabular-nums">21CS033</td>
+<td class="py-md px-md text-text-light">Priya Nair</td>
+<td class="py-md px-md">
+<span class="inline-flex items-center px-2 py-1 rounded bg-[#08222a] border border-accent-teal text-accent-teal font-label-caps text-label-caps">COUNTING</span>
+</td>
+<td class="py-md px-md tabular-nums">5h 01m</td>
+<td class="py-md px-md text-accent-teal tabular-nums">
+<div class="flex flex-col gap-xs w-24">
+<span>83.61%</span>
+<div class="h-1 w-full bg-bg-base rounded-full overflow-hidden">
+<div class="h-full bg-accent-teal rounded-full" style="width: 83.61%;"></div>
+</div>
+</div>
+</td>
+<td class="py-md px-md text-text-muted tabular-nums">8s ago</td>
+</tr>
+<!-- Row 3 -->
+<tr class="border-b border-panel-border hover:bg-panel-hover transition-colors group">
+<td class="py-md px-md text-text-muted tabular-nums">21CS051</td>
+<td class="py-md px-md text-text-light">Sneha Iyer</td>
+<td class="py-md px-md">
+<span class="inline-flex items-center px-2 py-1 rounded bg-[#08222a] border border-accent-teal text-accent-teal font-label-caps text-label-caps">COUNTING</span>
+</td>
+<td class="py-md px-md tabular-nums">4h 30m</td>
+<td class="py-md px-md text-accent-teal tabular-nums">
+<div class="flex flex-col gap-xs w-24">
+<span>75.00%</span>
+<div class="h-1 w-full bg-bg-base rounded-full overflow-hidden">
+<div class="h-full bg-accent-teal rounded-full" style="width: 75%;"></div>
+</div>
+</div>
+</td>
+<td class="py-md px-md text-text-muted tabular-nums">21s ago</td>
+</tr>
+<!-- Row 4 -->
+<tr class="border-b border-panel-border hover:bg-panel-hover transition-colors group">
+<td class="py-md px-md text-text-muted tabular-nums">21CS047</td>
+<td class="py-md px-md text-text-light">Dharshan V.</td>
+<td class="py-md px-md">
+<span class="inline-flex items-center px-2 py-1 rounded bg-[#08222a] border border-accent-teal text-accent-teal font-label-caps text-label-caps">COUNTING</span>
+</td>
+<td class="py-md px-md tabular-nums">3h 12m</td>
+<td class="py-md px-md text-accent-coral tabular-nums">
+<div class="flex flex-col gap-xs w-24">
+<span>53.33%</span>
+<div class="h-1 w-full bg-bg-base rounded-full overflow-hidden">
+<div class="h-full bg-accent-coral rounded-full" style="width: 53.33%;"></div>
+</div>
+</div>
+</td>
+<td class="py-md px-md text-text-muted tabular-nums">6s ago</td>
+</tr>
+<!-- Row 5 -->
+<tr class="border-b border-panel-border hover:bg-panel-hover transition-colors group">
+<td class="py-md px-md text-text-muted tabular-nums">21CS008</td>
+<td class="py-md px-md text-text-light">Rohit Kulkarni</td>
+<td class="py-md px-md">
+<span class="inline-flex items-center px-2 py-1 rounded bg-[#08222a] border border-accent-amber text-accent-amber font-label-caps text-label-caps">PAUSED</span>
+</td>
+<td class="py-md px-md tabular-nums">2h 00m</td>
+<td class="py-md px-md text-accent-coral tabular-nums">
+<div class="flex flex-col gap-xs w-24">
+<span>33.33%</span>
+<div class="h-1 w-full bg-bg-base rounded-full overflow-hidden">
+<div class="h-full bg-accent-coral rounded-full" style="width: 33.33%;"></div>
+</div>
+</div>
+</td>
+<td class="py-md px-md text-accent-amber tabular-nums">4m 12s ago</td>
+</tr>
+<!-- Row 6 -->
+<tr class="border-b border-panel-border hover:bg-panel-hover transition-colors group">
+<td class="py-md px-md text-text-muted tabular-nums">21CS026</td>
+<td class="py-md px-md text-text-light">Faizan Ahmed</td>
+<td class="py-md px-md">
+<span class="inline-flex items-center px-2 py-1 rounded bg-[#08222a] border border-text-muted text-text-muted font-label-caps text-label-caps">NOT STARTED</span>
+</td>
+<td class="py-md px-md tabular-nums">0h 00m</td>
+<td class="py-md px-md text-accent-coral tabular-nums">
+<div class="flex flex-col gap-xs w-24">
+<span>0.00%</span>
+<div class="h-1 w-full bg-bg-base rounded-full overflow-hidden">
+<div class="h-full bg-accent-coral rounded-full" style="width: 0%;"></div>
+</div>
+</div>
+</td>
+<td class="py-md px-md text-text-muted tabular-nums">never</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+</main>
+</body></html>

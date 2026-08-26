@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>IVB - Students</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@100..900&amp;family=Geist:wght@100..900&amp;family=Inter:wght@100..900&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+          darkMode: "class",
+          theme: {
+            extend: {
+              "colors": {
+                      "on-tertiary-fixed-variant": "#274c55",
+                      "secondary-fixed-dim": "#aecbd6",
+                      "outline": "#869392",
+                      "inverse-on-surface": "#213338",
+                      "on-primary-fixed-variant": "#00504d",
+                      "tertiary-fixed": "#c3e9f4",
+                      "error": "#ffb4ab",
+                      "surface-container-high": "#1b2d32",
+                      "on-background": "#d2e6ed",
+                      "on-surface": "#d2e6ed",
+                      "surface-bright": "#2a3c41",
+                      "on-tertiary-fixed": "#001f26",
+                      "on-secondary-fixed-variant": "#2f4b53",
+                      "tertiary-container": "#9fc4cf",
+                      "surface": "#04161b",
+                      "on-primary-fixed": "#00201f",
+                      "on-tertiary": "#0d353e",
+                      "on-secondary-fixed": "#001f27",
+                      "on-secondary-container": "#a0bdc7",
+                      "tertiary": "#bae0eb",
+                      "surface-dim": "#04161b",
+                      "surface-container-low": "#0b1e23",
+                      "primary-fixed": "#78f6f0",
+                      "inverse-primary": "#006a66",
+                      "surface-container-highest": "#26373d",
+                      "surface-tint": "#58d9d3",
+                      "error-container": "#93000a",
+                      "tertiary-fixed-dim": "#a7cdd8",
+                      "on-secondary": "#18343c",
+                      "secondary": "#aecbd6",
+                      "on-primary": "#003735",
+                      "primary-container": "#4ed1cb",
+                      "on-error-container": "#ffdad6",
+                      "outline-variant": "#3c4948",
+                      "surface-container-lowest": "#001115",
+                      "on-surface-variant": "#bbc9c8",
+                      "background": "#04161b",
+                      "on-error": "#690005",
+                      "on-primary-container": "#005754",
+                      "on-tertiary-container": "#2e525b",
+                      "primary-fixed-dim": "#58d9d3",
+                      "surface-container": "#102227",
+                      "secondary-fixed": "#cae7f2",
+                      "surface-variant": "#26373d",
+                      "secondary-container": "#314d56",
+                      "inverse-surface": "#d2e6ed",
+                      "primary": "#6feee7"
+              },
+              "borderRadius": {
+                      "DEFAULT": "0.25rem",
+                      "lg": "0.5rem",
+                      "xl": "0.75rem",
+                      "full": "9999px"
+              },
+              "spacing": {
+                      "xs": "4px",
+                      "lg": "24px",
+                      "xl": "32px",
+                      "base": "4px",
+                      "margin": "24px",
+                      "gutter": "16px",
+                      "sm": "8px",
+                      "md": "16px"
+              },
+              "fontFamily": {
+                      "headline-md": [
+                              "Geist"
+                      ],
+                      "data-mono": [
+                              "Geist Mono"
+                      ],
+                      "label-caps": [
+                              "Geist"
+                      ],
+                      "body-lg": [
+                              "Inter"
+                      ],
+                      "headline-lg": [
+                              "Geist"
+                      ],
+                      "body-md": [
+                              "Inter"
+                      ],
+                      "headline-lg-mobile": [
+                              "Geist"
+                      ]
+              },
+              "fontSize": {
+                      "headline-md": [
+                              "20px",
+                              {
+                                      "lineHeight": "28px",
+                                      "letterSpacing": "-0.01em",
+                                      "fontWeight": "500"
+                              }
+                      ],
+                      "data-mono": [
+                              "14px",
+                              {
+                                      "lineHeight": "20px",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "label-caps": [
+                              "11px",
+                              {
+                                      "lineHeight": "16px",
+                                      "letterSpacing": "0.05em",
+                                      "fontWeight": "600"
+                              }
+                      ],
+                      "body-lg": [
+                              "16px",
+                              {
+                                      "lineHeight": "24px",
+                                      "letterSpacing": "0",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "headline-lg": [
+                              "24px",
+                              {
+                                      "lineHeight": "32px",
+                                      "letterSpacing": "-0.02em",
+                                      "fontWeight": "500"
+                              }
+                      ],
+                      "body-md": [
+                              "14px",
+                              {
+                                      "lineHeight": "20px",
+                                      "letterSpacing": "0",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "headline-lg-mobile": [
+                              "20px",
+                              {
+                                      "lineHeight": "28px",
+                                      "fontWeight": "500"
+                              }
+                      ]
+              }
+      },
+          },
+        }
+      </script>
+<style>
+        /* Custom scrollbar for data tables */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #04161b; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #1b2d32; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #26373d; 
+        }
+        .tabular-nums {
+            font-variant-numeric: tabular-nums;
+        }
+      </style>
+</head>
+<body class="bg-background text-on-surface font-body-md h-screen overflow-hidden flex">
+<!-- SideNavBar -->
+<nav class="h-screen w-64 fixed left-0 top-0 bg-surface-container-low dark:bg-surface-container-low border-r border-outline-variant dark:border-outline-variant flex flex-col py-md gap-xs z-40 hidden md:flex">
+<div class="px-margin mb-lg">
+<h1 class="font-headline-md text-headline-md font-bold text-primary dark:text-primary uppercase tracking-tighter relative inline-block">
+                IVB
+                <div class="absolute top-1/2 left-0 w-full h-[1px] bg-background transform -translate-y-1/2 mix-blend-overlay opacity-50 pointer-events-none"></div>
+</h1>
+</div>
+<div class="flex-1 overflow-y-auto flex flex-col gap-xs px-sm">
+<a class="flex items-center gap-md px-md py-sm rounded text-on-surface-variant dark:text-on-surface-variant hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface transition-all duration-150 ease-in-out font-label-caps text-label-caps uppercase" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">dashboard</span>
+                Overview
+            </a>
+<a class="flex items-center gap-md px-md py-sm rounded bg-on-secondary dark:bg-on-secondary text-primary dark:text-primary border-l-4 border-primary transition-all duration-150 ease-in-out font-label-caps text-label-caps uppercase" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">groups</span>
+                Students
+            </a>
+<a class="flex items-center gap-md px-md py-sm rounded text-on-surface-variant dark:text-on-surface-variant hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface transition-all duration-150 ease-in-out font-label-caps text-label-caps uppercase" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">badge</span>
+                Staff
+            </a>
+<a class="flex items-center gap-md px-md py-sm rounded text-on-surface-variant dark:text-on-surface-variant hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface transition-all duration-150 ease-in-out font-label-caps text-label-caps uppercase" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">co_present</span>
+                Lectures
+            </a>
+<a class="flex items-center gap-md px-md py-sm rounded text-on-surface-variant dark:text-on-surface-variant hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface transition-all duration-150 ease-in-out font-label-caps text-label-caps uppercase" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">vpn_key</span>
+                Staff access
+            </a>
+<a class="flex items-center gap-md px-md py-sm rounded text-on-surface-variant dark:text-on-surface-variant hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface transition-all duration-150 ease-in-out font-label-caps text-label-caps uppercase" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">lan</span>
+                Network
+            </a>
+<a class="flex items-center gap-md px-md py-sm rounded text-on-surface-variant dark:text-on-surface-variant hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface transition-all duration-150 ease-in-out font-label-caps text-label-caps uppercase" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">lab_profile</span>
+                Reports
+            </a>
+<a class="flex items-center gap-md px-md py-sm rounded text-on-surface-variant dark:text-on-surface-variant hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface transition-all duration-150 ease-in-out font-label-caps text-label-caps uppercase" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">history</span>
+                Audit log
+            </a>
+</div>
+<div class="mt-auto px-sm flex flex-col gap-xs pt-md border-t border-outline-variant">
+<div class="flex items-center gap-sm px-md py-sm text-on-surface-variant">
+<div class="w-8 h-8 rounded bg-surface-container-highest flex items-center justify-center border border-outline-variant">
+<span class="material-symbols-outlined text-[16px]" style="font-variation-settings: 'FILL' 1;">admin_panel_settings</span>
+</div>
+<div>
+<p class="font-data-mono text-data-mono text-on-surface">SYS_ADMIN</p>
+<p class="font-label-caps text-label-caps opacity-70">Core Access</p>
+</div>
+</div>
+</div>
+</nav>
+<!-- Main Content Area -->
+<main class="flex-1 ml-0 md:ml-64 flex flex-col h-screen overflow-hidden bg-background">
+<!-- Header Section -->
+<header class="px-margin py-lg flex flex-col md:flex-row justify-between items-start md:items-end gap-md flex-shrink-0">
+<div>
+<h2 class="font-headline-lg text-headline-lg text-on-surface mb-1">Students</h2>
+<p class="font-data-mono text-data-mono text-on-surface-variant">486 records</p>
+</div>
+<div class="flex items-center gap-sm">
+<button class="h-10 px-md flex items-center gap-2 border border-outline-variant text-on-surface hover:bg-surface-container-high transition-colors font-label-caps text-label-caps uppercase rounded">
+<span class="material-symbols-outlined text-[16px]">upload_file</span>
+                    Import CSV
+                </button>
+<button class="h-10 px-md flex items-center gap-2 bg-primary-container text-background hover:bg-primary transition-colors font-label-caps text-label-caps uppercase rounded border border-primary-container">
+<span class="material-symbols-outlined text-[16px]">person_add</span>
+                    Add student
+                </button>
+</div>
+</header>
+<!-- Toolbar Section -->
+<div class="px-margin pb-md flex-shrink-0">
+<div class="bg-surface-container-low border border-outline-variant rounded p-sm flex flex-col lg:flex-row gap-sm items-center">
+<!-- Search -->
+<div class="relative flex-1 w-full lg:w-auto">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-[18px]">search</span>
+<input class="w-full bg-surface border border-outline-variant rounded h-10 pl-10 pr-3 text-on-surface font-body-md placeholder-on-surface-variant focus:border-primary focus:ring-0 focus:outline-none transition-colors" placeholder="Search by roll number or name" type="text"/>
+</div>
+<!-- Filters -->
+<div class="flex items-center gap-sm w-full lg:w-auto overflow-x-auto pb-1 lg:pb-0 hide-scrollbar">
+<button class="flex items-center gap-2 h-10 px-sm border border-outline-variant bg-surface rounded text-on-surface hover:bg-surface-container-high transition-colors font-data-mono text-data-mono whitespace-nowrap">
+<span class="text-on-surface-variant">Department:</span> All
+                        <span class="material-symbols-outlined text-[16px]">arrow_drop_down</span>
+</button>
+<button class="flex items-center gap-2 h-10 px-sm border border-outline-variant bg-surface rounded text-on-surface hover:bg-surface-container-high transition-colors font-data-mono text-data-mono whitespace-nowrap">
+<span class="text-on-surface-variant">Class:</span> All
+                        <span class="material-symbols-outlined text-[16px]">arrow_drop_down</span>
+</button>
+<button class="flex items-center gap-2 h-10 px-sm border border-outline-variant bg-surface rounded text-on-surface hover:bg-surface-container-high transition-colors font-data-mono text-data-mono whitespace-nowrap">
+<span class="text-on-surface-variant">Status:</span> Active
+                        <span class="material-symbols-outlined text-[16px]">arrow_drop_down</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Data Table Container -->
+<div class="flex-1 px-margin pb-margin overflow-hidden flex flex-col">
+<div class="flex-1 bg-surface-container-low border border-outline-variant rounded flex flex-col overflow-hidden relative">
+<!-- Table Header -->
+<div class="grid grid-cols-[40px_120px_1fr_100px_150px_100px_100px_48px] gap-4 px-md py-sm border-b border-outline-variant bg-surface-container-low font-label-caps text-label-caps uppercase text-on-surface-variant">
+<div class="flex items-center justify-center">
+<input class="w-4 h-4 bg-surface border-outline-variant rounded-sm checked:bg-primary checked:border-primary focus:ring-0 focus:ring-offset-0 text-primary cursor-pointer" type="checkbox"/>
+</div>
+<div class="flex items-center">Roll No.</div>
+<div class="flex items-center">Name</div>
+<div class="flex items-center">Class</div>
+<div class="flex items-center">Department</div>
+<div class="flex items-center">Status</div>
+<div class="flex items-center justify-end">Attendance</div>
+<div></div>
+</div>
+<!-- Table Body (Scrollable) -->
+<div class="flex-1 overflow-y-auto">
+<!-- Row 1 (With open menu) -->
+<div class="grid grid-cols-[40px_120px_1fr_100px_150px_100px_100px_48px] gap-4 px-md py-sm border-b border-outline-variant hover:bg-surface-container-high transition-colors group relative bg-surface-container-high">
+<div class="flex items-center justify-center">
+<input class="w-4 h-4 bg-surface border-outline-variant rounded-sm checked:bg-primary checked:border-primary focus:ring-0 focus:ring-offset-0 text-primary cursor-pointer" type="checkbox"/>
+</div>
+<div class="flex items-center font-data-mono text-data-mono text-on-surface">21CS047</div>
+<div class="flex items-center font-body-md text-on-surface">Dharshan V.</div>
+<div class="flex items-center font-data-mono text-data-mono text-on-surface-variant">III CSE-B</div>
+<div class="flex items-center font-body-md text-on-surface-variant">Computer Science</div>
+<div class="flex items-center">
+<span class="inline-flex items-center justify-center px-2 py-0.5 rounded border border-primary-container bg-primary-container/10 text-primary-container font-label-caps text-label-caps tracking-wider">ACTIVE</span>
+</div>
+<div class="flex items-center justify-end font-data-mono text-data-mono text-on-surface tabular-nums">82.4%</div>
+<div class="flex items-center justify-center relative">
+<button class="text-on-surface-variant hover:text-on-surface w-8 h-8 flex items-center justify-center rounded hover:bg-surface">
+<span class="material-symbols-outlined">more_vert</span>
+</button>
+<!-- Dropdown Menu -->
+<div class="absolute right-8 top-0 w-48 bg-surface border border-outline-variant rounded shadow-lg py-1 z-10 flex flex-col font-body-md">
+<button class="flex items-center gap-3 px-4 py-2 hover:bg-surface-container-high text-on-surface text-left">
+<span class="material-symbols-outlined text-[18px]">edit</span>
+                                    Edit details
+                                </button>
+<button class="flex items-center gap-3 px-4 py-2 hover:bg-surface-container-high text-on-surface text-left">
+<span class="material-symbols-outlined text-[18px]">pin_invoke</span>
+                                    Reset PIN
+                                </button>
+<div class="h-[1px] bg-outline-variant my-1 w-full"></div>
+<button class="flex items-center gap-3 px-4 py-2 hover:bg-surface-container-high text-[#FF7B7B] text-left">
+<span class="material-symbols-outlined text-[18px]">block</span>
+                                    Deactivate
+                                </button>
+</div>
+</div>
+</div>
+<!-- Row 2 -->
+<div class="grid grid-cols-[40px_120px_1fr_100px_150px_100px_100px_48px] gap-4 px-md py-sm border-b border-outline-variant hover:bg-surface-container-high transition-colors group">
+<div class="flex items-center justify-center">
+<input class="w-4 h-4 bg-surface border-outline-variant rounded-sm checked:bg-primary checked:border-primary focus:ring-0 focus:ring-offset-0 text-primary cursor-pointer" type="checkbox"/>
+</div>
+<div class="flex items-center font-data-mono text-data-mono text-on-surface">21CS012</div>
+<div class="flex items-center font-body-md text-on-surface">Aarav Menon</div>
+<div class="flex items-center font-data-mono text-data-mono text-on-surface-variant">III CSE-B</div>
+<div class="flex items-center font-body-md text-on-surface-variant">Computer Science</div>
+<div class="flex items-center">
+<span class="inline-flex items-center justify-center px-2 py-0.5 rounded border border-primary-container bg-primary-container/10 text-primary-container font-label-caps text-label-caps tracking-wider">ACTIVE</span>
+</div>
+<div class="flex items-center justify-end font-data-mono text-data-mono text-on-surface tabular-nums">91.0%</div>
+<div class="flex items-center justify-center">
+<button class="text-on-surface-variant hover:text-on-surface w-8 h-8 flex items-center justify-center rounded hover:bg-surface opacity-0 group-hover:opacity-100 transition-opacity">
+<span class="material-symbols-outlined">more_vert</span>
+</button>
+</div>
+</div>
+<!-- Row 3 -->
+<div class="grid grid-cols-[40px_120px_1fr_100px_150px_100px_100px_48px] gap-4 px-md py-sm border-b border-outline-variant hover:bg-surface-container-high transition-colors group">
+<div class="flex items-center justify-center">
+<input class="w-4 h-4 bg-surface border-outline-variant rounded-sm checked:bg-primary checked:border-primary focus:ring-0 focus:ring-offset-0 text-primary cursor-pointer" type="checkbox"/>
+</div>
+<div class="flex items-center font-data-mono text-data-mono text-on-surface">21CS033</div>
+<div class="flex items-center font-body-md text-on-surface">Priya Nair</div>
+<div class="flex items-center font-data-mono text-data-mono text-on-surface-variant">III CSE-A</div>
+<div class="flex items-center font-body-md text-on-surface-variant">Computer Science</div>
+<div class="flex items-center">
+<span class="inline-flex items-center justify-center px-2 py-0.5 rounded border border-primary-container bg-primary-container/10 text-primary-container font-label-caps text-label-caps tracking-wider">ACTIVE</span>
+</div>
+<div class="flex items-center justify-end font-data-mono text-data-mono text-on-surface tabular-nums">88.2%</div>
+<div class="flex items-center justify-center">
+<button class="text-on-surface-variant hover:text-on-surface w-8 h-8 flex items-center justify-center rounded hover:bg-surface opacity-0 group-hover:opacity-100 transition-opacity">
+<span class="material-symbols-outlined">more_vert</span>
+</button>
+</div>
+</div>
+<!-- Row 4 (Low Attendance) -->
+<div class="grid grid-cols-[40px_120px_1fr_100px_150px_100px_100px_48px] gap-4 px-md py-sm border-b border-outline-variant hover:bg-surface-container-high transition-colors group">
+<div class="flex items-center justify-center">
+<input class="w-4 h-4 bg-surface border-outline-variant rounded-sm checked:bg-primary checked:border-primary focus:ring-0 focus:ring-offset-0 text-primary cursor-pointer" type="checkbox"/>
+</div>
+<div class="flex items-center font-data-mono text-data-mono text-on-surface">21CS008</div>
+<div class="flex items-center font-body-md text-on-surface">Rohit Kulkarni</div>
+<div class="flex items-center font-data-mono text-data-mono text-on-surface-variant">III CSE-B</div>
+<div class="flex items-center font-body-md text-on-surface-variant">Computer Science</div>
+<div class="flex items-center">
+<span class="inline-flex items-center justify-center px-2 py-0.5 rounded border border-primary-container bg-primary-container/10 text-primary-container font-label-caps text-label-caps tracking-wider">ACTIVE</span>
+</div>
+<div class="flex items-center justify-end font-data-mono text-data-mono text-[#FF7B7B] tabular-nums">61.7%</div>
+<div class="flex items-center justify-center">
+<button class="text-on-surface-variant hover:text-on-surface w-8 h-8 flex items-center justify-center rounded hover:bg-surface opacity-0 group-hover:opacity-100 transition-opacity">
+<span class="material-symbols-outlined">more_vert</span>
+</button>
+</div>
+</div>
+<!-- Row 5 (Inactive & Low Attendance) -->
+<div class="grid grid-cols-[40px_120px_1fr_100px_150px_100px_100px_48px] gap-4 px-md py-sm hover:bg-surface-container-high transition-colors group">
+<div class="flex items-center justify-center">
+<input class="w-4 h-4 bg-surface border-outline-variant rounded-sm checked:bg-primary checked:border-primary focus:ring-0 focus:ring-offset-0 text-primary cursor-pointer" type="checkbox"/>
+</div>
+<div class="flex items-center font-data-mono text-data-mono text-on-surface opacity-50">21EC104</div>
+<div class="flex items-center font-body-md text-on-surface opacity-50">Nikhil Prasad</div>
+<div class="flex items-center font-data-mono text-data-mono text-on-surface-variant opacity-50">III ECE-A</div>
+<div class="flex items-center font-body-md text-on-surface-variant opacity-50">Electronics</div>
+<div class="flex items-center">
+<span class="inline-flex items-center justify-center px-2 py-0.5 rounded border border-[#8BAFAE] bg-[#8BAFAE]/10 text-[#8BAFAE] font-label-caps text-label-caps tracking-wider">INACTIVE</span>
+</div>
+<div class="flex items-center justify-end font-data-mono text-data-mono text-[#FF7B7B] tabular-nums">44.9%</div>
+<div class="flex items-center justify-center">
+<button class="text-on-surface-variant hover:text-on-surface w-8 h-8 flex items-center justify-center rounded hover:bg-surface opacity-0 group-hover:opacity-100 transition-opacity">
+<span class="material-symbols-outlined">more_vert</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Footer Pagination -->
+<div class="bg-surface-container-low border-t border-outline-variant px-md py-sm flex justify-between items-center mt-auto">
+<div class="font-data-mono text-data-mono text-on-surface-variant">
+                        1–25 of 486
+                    </div>
+<div class="flex gap-1">
+<button class="w-8 h-8 flex items-center justify-center border border-outline-variant rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high disabled:opacity-30 disabled:hover:bg-transparent cursor-pointer disabled:cursor-not-allowed" disabled="">
+<span class="material-symbols-outlined text-[18px]">chevron_left</span>
+</button>
+<button class="w-8 h-8 flex items-center justify-center border border-outline-variant rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high cursor-pointer">
+<span class="material-symbols-outlined text-[18px]">chevron_right</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+</main>
+</body></html>

@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>IVB 2FA Verification</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "on-secondary-fixed-variant": "#2f4b53",
+                        "on-error": "#690005",
+                        "on-tertiary-container": "#2e525b",
+                        "surface": "#04161b",
+                        "surface-variant": "#26373d",
+                        "surface-dim": "#04161b",
+                        "primary": "#6feee7",
+                        "background": "#03151A",
+                        "outline": "#869392",
+                        "inverse-on-surface": "#213338",
+                        "secondary": "#aecbd6",
+                        "on-tertiary": "#0d353e",
+                        "surface-tint": "#58d9d3",
+                        "on-primary-container": "#005754",
+                        "surface-container": "#08222A",
+                        "inverse-primary": "#006a66",
+                        "on-primary-fixed-variant": "#00504d",
+                        "tertiary-fixed": "#c3e9f4",
+                        "surface-container-high": "#1b2d32",
+                        "outline-variant": "#163C45",
+                        "secondary-fixed": "#cae7f2",
+                        "surface-container-low": "#0b1e23",
+                        "surface-bright": "#2a3c41",
+                        "inverse-surface": "#d2e6ed",
+                        "on-primary-fixed": "#00201f",
+                        "error": "#ffb4ab",
+                        "surface-container-lowest": "#001115",
+                        "on-primary": "#003735",
+                        "on-secondary-container": "#a0bdc7",
+                        "on-tertiary-fixed": "#001f26",
+                        "on-background": "#E6F5F4",
+                        "on-error-container": "#ffdad6",
+                        "secondary-fixed-dim": "#aecbd6",
+                        "primary-container": "#4ED1CB",
+                        "on-surface": "#E6F5F4",
+                        "primary-fixed": "#78f6f0",
+                        "on-surface-variant": "#9FC0BF",
+                        "tertiary-container": "#9fc4cf",
+                        "secondary-container": "#314d56",
+                        "surface-container-highest": "#26373d",
+                        "on-secondary-fixed": "#001f27",
+                        "on-tertiary-fixed-variant": "#274c55",
+                        "error-container": "#93000a",
+                        "primary-fixed-dim": "#58d9d3",
+                        "tertiary": "#bae0eb",
+                        "tertiary-fixed-dim": "#a7cdd8",
+                        "on-secondary": "#18343c"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "12px",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "base": "4px",
+                        "lg": "24px",
+                        "margin": "24px",
+                        "md": "16px",
+                        "xl": "32px",
+                        "xs": "4px",
+                        "gutter": "16px",
+                        "sm": "8px"
+                    },
+                    "fontFamily": {
+                        "label-caps": ["Geist"],
+                        "headline-lg-mobile": ["Geist"],
+                        "body-md": ["Inter"],
+                        "body-lg": ["Inter"],
+                        "headline-lg": ["Geist"],
+                        "data-mono": ["Geist Mono"],
+                        "headline-md": ["Geist"]
+                    },
+                    "fontSize": {
+                        "label-caps": ["11px", { "lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "600" }],
+                        "headline-lg-mobile": ["20px", { "lineHeight": "28px", "fontWeight": "500" }],
+                        "body-md": ["14px", { "lineHeight": "20px", "letterSpacing": "0", "fontWeight": "400" }],
+                        "body-lg": ["16px", { "lineHeight": "24px", "letterSpacing": "0", "fontWeight": "400" }],
+                        "headline-lg": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.02em", "fontWeight": "500" }],
+                        "data-mono": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+                        "headline-md": ["20px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "500" }]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        .input-box {
+            width: 52px;
+            height: 52px;
+            text-align: center;
+            font-variant-numeric: tabular-nums;
+        }
+    </style>
+</head>
+<body class="bg-background text-on-background min-h-screen flex items-center justify-center p-md">
+<div class="w-full max-w-6xl h-[800px] flex flex-col md:flex-row rounded-lg overflow-hidden shadow-2xl">
+<!-- Left Panel -->
+<div class="hidden md:flex w-[40%] bg-background relative flex-col justify-center items-center p-xl overflow-hidden border-r border-outline-variant">
+<!-- Radial Glow -->
+<div class="absolute inset-0 flex items-center justify-center opacity-20 pointer-events-none">
+<div class="w-[400px] h-[400px] bg-primary-container rounded-full blur-[100px]"></div>
+</div>
+<div class="z-10 flex flex-col items-center text-center gap-lg">
+<img class="w-[72px] h-[72px] object-contain" data-alt="A stylized geometric logo with the letters IVB in a bright teal color, resembling digital traces or circuit board lines against a dark background." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDsHGuPNLd4fT3XNK14NPLqoXUXXijF2N4z1IWyiVLzpwB7_MbsFg3r82XqYwKC0C2NNgzdwugy57s5BgqxBuxyzmYi8dDcs3-2X0toSivrUXPIrHOZOyIHFp1g0824ggIIJUIp9m9sZn2a1iZ3MzPnYnH_I1z3AXb2mTsaGyisD9_hT1UZFWG2QwrukneJ3RGpNqRB1ZKcB3L7jCcExTzKW_LQAD6jRSifInwH4cvWXjSJxsf52gm4NgldFwgZMcMdNg"/>
+<div>
+<h1 class="font-headline-lg text-headline-lg font-bold uppercase tracking-tighter text-primary-container">IVB Smart Attendance</h1>
+<p class="font-body-md text-body-md text-on-surface-variant mt-sm">Attendance earned, not announced.</p>
+</div>
+</div>
+</div>
+<!-- Right Panel -->
+<div class="w-full md:w-[60%] bg-surface-container flex items-center justify-center p-xl">
+<div class="w-full max-w-[380px] flex flex-col gap-lg">
+<!-- Header -->
+<div class="flex flex-col items-center text-center gap-md">
+<span class="material-symbols-outlined text-primary-container text-4xl" data-weight="fill" style="font-variation-settings: 'FILL' 1;">shield</span>
+<div>
+<h2 class="font-headline-md text-headline-md font-medium text-on-surface mb-xs">Enter your authentication code</h2>
+<p class="font-body-md text-body-md text-on-surface-variant">Open your authenticator app and enter the 6-digit code for IVB Smart Attendance.</p>
+</div>
+</div>
+<!-- Input Row -->
+<div class="flex justify-between gap-sm">
+<input class="input-box bg-surface-container border border-primary-container text-on-surface font-data-mono text-xl focus:outline-none focus:ring-1 focus:ring-primary-container rounded" maxlength="1" type="text" value="4"/>
+<input class="input-box bg-surface-container border border-outline-variant text-on-surface font-data-mono text-xl focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container rounded" maxlength="1" type="text"/>
+<input class="input-box bg-surface-container border border-outline-variant text-on-surface font-data-mono text-xl focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container rounded" maxlength="1" type="text"/>
+<input class="input-box bg-surface-container border border-outline-variant text-on-surface font-data-mono text-xl focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container rounded" maxlength="1" type="text"/>
+<input class="input-box bg-surface-container border border-outline-variant text-on-surface font-data-mono text-xl focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container rounded" maxlength="1" type="text"/>
+<input class="input-box bg-surface-container border border-outline-variant text-on-surface font-data-mono text-xl focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container rounded" maxlength="1" type="text"/>
+</div>
+<!-- Action -->
+<button class="w-full bg-primary-container text-background font-label-caps text-label-caps py-md rounded-[10px] hover:bg-primary transition-colors duration-200 uppercase tracking-widest mt-sm">
+                    Verify
+                </button>
+<!-- Links -->
+<div class="flex justify-between font-body-md text-body-md text-on-surface-variant mt-sm">
+<a class="hover:text-on-surface transition-colors" href="#">Use a recovery code</a>
+<a class="hover:text-on-surface transition-colors" href="#">Back to sign in</a>
+</div>
+</div>
+</div>
+</div>
+<script>
+        // Simple script to auto-focus next input box (visual demo only)
+        const inputs = document.querySelectorAll('.input-box');
+        inputs.forEach((input, index) => {
+            input.addEventListener('input', (e) => {
+                if (e.target.value.length === 1 && index < inputs.length - 1) {
+                    inputs[index + 1].focus();
+                }
+            });
+            input.addEventListener('keydown', (e) => {
+                if (e.key === 'Backspace' && e.target.value === '' && index > 0) {
+                    inputs[index - 1].focus();
+                }
+            });
+        });
+        if(inputs.length > 0) inputs[0].focus();
+    </script>
+</body></html>

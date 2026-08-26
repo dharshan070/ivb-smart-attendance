@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>IVB Staff Access Management</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@100..900&amp;family=Geist:wght@100..900&amp;family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "on-primary-fixed": "#00201f",
+                        "surface": "#04161b",
+                        "on-secondary-fixed": "#001f27",
+                        "surface-container-highest": "#26373d",
+                        "on-error-container": "#ffdad6",
+                        "on-primary-container": "#005754",
+                        "surface-bright": "#2a3c41",
+                        "surface-container-low": "#0b1e23",
+                        "tertiary-fixed": "#c3e9f4",
+                        "on-tertiary-container": "#2e525b",
+                        "tertiary-fixed-dim": "#a7cdd8",
+                        "tertiary-container": "#9fc4cf",
+                        "secondary-fixed": "#cae7f2",
+                        "on-tertiary-fixed-variant": "#274c55",
+                        "surface-dim": "#04161b",
+                        "primary-fixed": "#78f6f0",
+                        "on-secondary-container": "#a0bdc7",
+                        "primary": "#6feee7",
+                        "outline-variant": "#3c4948",
+                        "background": "#04161b",
+                        "on-primary": "#003735",
+                        "on-error": "#690005",
+                        "inverse-on-surface": "#213338",
+                        "inverse-surface": "#d2e6ed",
+                        "secondary": "#aecbd6",
+                        "error": "#ffb4ab",
+                        "on-surface-variant": "#bbc9c8",
+                        "inverse-primary": "#006a66",
+                        "surface-container-high": "#1b2d32",
+                        "on-tertiary-fixed": "#001f26",
+                        "on-background": "#d2e6ed",
+                        "on-secondary-fixed-variant": "#2f4b53",
+                        "on-primary-fixed-variant": "#00504d",
+                        "surface-container": "#102227",
+                        "error-container": "#93000a",
+                        "primary-container": "#4ed1cb",
+                        "outline": "#869392",
+                        "primary-fixed-dim": "#58d9d3",
+                        "surface-tint": "#58d9d3",
+                        "surface-container-lowest": "#001115",
+                        "on-surface": "#d2e6ed",
+                        "tertiary": "#bae0eb",
+                        "secondary-fixed-dim": "#aecbd6",
+                        "on-tertiary": "#0d353e",
+                        "secondary-container": "#314d56",
+                        "on-secondary": "#18343c",
+                        "surface-variant": "#26373d"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "base": "4px",
+                        "sm": "8px",
+                        "xs": "4px",
+                        "md": "16px",
+                        "margin": "24px",
+                        "lg": "24px",
+                        "xl": "32px",
+                        "gutter": "16px"
+                    },
+                    "fontFamily": {
+                        "headline-lg-mobile": ["Geist"],
+                        "body-md": ["Inter"],
+                        "body-lg": ["Inter"],
+                        "label-caps": ["Geist"],
+                        "headline-lg": ["Geist"],
+                        "data-mono": ["Geist Mono"],
+                        "headline-md": ["Geist"]
+                    },
+                    "fontSize": {
+                        "headline-lg-mobile": ["20px", { "lineHeight": "28px", "fontWeight": "500" }],
+                        "body-md": ["14px", { "lineHeight": "20px", "letterSpacing": "0", "fontWeight": "400" }],
+                        "body-lg": ["16px", { "lineHeight": "24px", "letterSpacing": "0", "fontWeight": "400" }],
+                        "label-caps": ["11px", { "lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "600" }],
+                        "headline-lg": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.02em", "fontWeight": "500" }],
+                        "data-mono": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+                        "headline-md": ["20px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "500" }]
+                    }
+                },
+            },
+        }
+    </script>
+<style>
+        body { background-color: #03151A; color: #E6F5F4; }
+        .bg-level-1 { background-color: #08222A; border-color: #163C45; }
+        .bg-level-2 { background-color: #0D2B33; }
+        
+        /* Toggle Switch Custom CSS to match technical aesthetic */
+        .toggle-checkbox:checked {
+            right: 0;
+            border-color: #4ED1CB;
+        }
+        .toggle-checkbox:checked + .toggle-label {
+            background-color: #4ED1CB;
+        }
+        .toggle-checkbox:disabled + .toggle-label {
+            background-color: #26373D;
+            opacity: 0.5;
+        }
+    </style>
+</head>
+<body class="antialiased min-h-screen flex">
+<!-- SideNavBar (from JSON) -->
+<nav class="h-screen w-64 fixed left-0 top-0 bg-surface-container-low dark:bg-surface-container-low border-r border-outline-variant dark:border-outline-variant flex flex-col py-md gap-xs hidden md:flex z-40">
+<div class="px-margin mb-xl">
+<h1 class="font-headline-md text-headline-md font-bold text-primary dark:text-primary tracking-tighter uppercase relative">
+                IVB
+                <div class="absolute w-full h-[1px] bg-background top-1/2 left-0 -translate-y-1/2 opacity-50 mix-blend-overlay pointer-events-none"></div>
+</h1>
+<div class="mt-lg flex items-center gap-md">
+<div class="w-8 h-8 rounded-full bg-surface-container-highest overflow-hidden border border-outline-variant shrink-0">
+<img alt="User Profile" class="w-full h-full object-cover" data-alt="A stark, high-contrast, black and white portrait of a professional administrator in a brightly lit studio setting. The lighting is harsh and technical, creating deep shadows and bright highlights on the subject's face. The mood is serious, competent, and no-nonsense. The background is pure white." src="https://lh3.googleusercontent.com/aida-public/AB6AXuASHP8H4KN3zUYnDRaHwX-U-ZKv00dAk1kvbwenyNCwXKLCGwiSmZcIHGh-ELP0mbENPEc-66T-ifbuqhsBrBUYSzdgtEE9WY1g5Py44AVI1NhLI21aqxdicP8gcJIbqkiIn9lisujm-dMF_uUV3DQyM9h2tNhUrUtSyJ85GhQHCI1m1v-YM_zHF_LEgr-QTH8KpsB-IqfKIHBC1W-eJULxQXYqoU7CMEhcXHx9rmxWLv0CqndQNud3"/>
+</div>
+<div>
+<div class="font-body-md text-body-md font-medium text-on-surface">Admin Portal</div>
+<div class="font-label-caps text-label-caps text-on-surface-variant">IVB Smart System</div>
+</div>
+</div>
+</div>
+<div class="flex-1 overflow-y-auto px-xs flex flex-col gap-xs">
+<a class="flex items-center gap-md px-md py-sm rounded-r-full text-on-surface-variant dark:text-on-surface-variant hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface transition-all duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">dashboard</span>
+<span class="font-label-caps text-label-caps uppercase">Overview</span>
+</a>
+<a class="flex items-center gap-md px-md py-sm rounded-r-full text-on-surface-variant dark:text-on-surface-variant hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface transition-all duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">calendar_today</span>
+<span class="font-label-caps text-label-caps uppercase">Schedule</span>
+</a>
+<a class="flex items-center gap-md px-md py-sm rounded-r-full text-on-surface-variant dark:text-on-surface-variant hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface transition-all duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">fact_check</span>
+<span class="font-label-caps text-label-caps uppercase">Attendance</span>
+</a>
+<a class="flex items-center gap-md px-md py-sm rounded-r-full text-on-surface-variant dark:text-on-surface-variant hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface transition-all duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">analytics</span>
+<span class="font-label-caps text-label-caps uppercase">Analytics</span>
+</a>
+<a class="flex items-center gap-md px-md py-sm rounded-r-full bg-on-secondary dark:bg-on-secondary text-primary dark:text-primary border-l-4 border-primary transition-all duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">admin_panel_settings</span>
+<span class="font-label-caps text-label-caps uppercase">Admin</span>
+</a>
+</div>
+<div class="mt-auto px-xs flex flex-col gap-xs pb-lg">
+<a class="flex items-center gap-md px-md py-sm rounded-r-full text-on-surface-variant dark:text-on-surface-variant hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface transition-all duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">help</span>
+<span class="font-label-caps text-label-caps uppercase">Support</span>
+</a>
+<a class="flex items-center gap-md px-md py-sm rounded-r-full text-on-surface-variant dark:text-on-surface-variant hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface transition-all duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">logout</span>
+<span class="font-label-caps text-label-caps uppercase">Logout</span>
+</a>
+</div>
+</nav>
+<!-- Main Content Canvas -->
+<main class="flex-1 ml-0 md:ml-64 flex flex-col min-h-screen">
+<!-- TopAppBar (from JSON, modified for context) -->
+<header class="bg-background dark:bg-background border-b border-outline-variant dark:border-outline-variant w-full top-0 z-30 sticky">
+<div class="flex justify-between items-center h-16 px-margin max-w-[1440px] mx-auto w-full">
+<div class="md:hidden">
+<h1 class="font-headline-lg-mobile text-headline-lg-mobile font-bold text-primary dark:text-primary tracking-tighter uppercase">IVB</h1>
+</div>
+<!-- Desktop Nav Cluster (Hidden per strict reading, replacing with contextual breadcrumbs/actions for this specific view) -->
+<div class="hidden md:flex items-center gap-xs">
+<!-- This space intentionally left blank to prioritize the focused admin task per UX rules -->
+</div>
+<div class="flex items-center gap-md">
+<button class="text-on-surface-variant dark:text-on-surface-variant hover:text-primary dark:hover:text-primary-fixed transition-colors duration-200 cursor-pointer active:opacity-80">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">notifications</span>
+</button>
+<button class="text-on-surface-variant dark:text-on-surface-variant hover:text-primary dark:hover:text-primary-fixed transition-colors duration-200 cursor-pointer active:opacity-80">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">account_circle</span>
+</button>
+</div>
+</div>
+</header>
+<!-- Canvas Body -->
+<div class="flex-1 px-margin py-xl max-w-4xl mx-auto w-full">
+<!-- Header Section -->
+<div class="mb-xl">
+<h2 class="font-headline-lg text-headline-lg text-on-surface mb-sm">Staff access</h2>
+<p class="font-body-md text-body-md text-on-surface-variant">Grant parts of the admin dashboard to a teacher. Changes take effect on their next request.</p>
+</div>
+<!-- Search & Selection -->
+<div class="mb-xl grid gap-md">
+<div class="relative">
+<span class="material-symbols-outlined absolute left-md top-1/2 -translate-y-1/2 text-on-surface-variant" style="font-variation-settings: 'FILL' 0;">search</span>
+<input class="w-full bg-level-1 border border-outline-variant text-on-surface font-body-md pl-[48px] pr-md py-[10px] rounded focus:outline-none focus:border-primary-container transition-colors placeholder:text-on-surface-variant" placeholder="Find a teacher by email or staff code" type="text"/>
+</div>
+<!-- Selected Person Card -->
+<div class="bg-level-2 border border-outline-variant p-md flex flex-col sm:flex-row items-start sm:items-center justify-between gap-md rounded relative overflow-hidden group">
+<!-- Accent line -->
+<div class="absolute left-0 top-0 bottom-0 w-1 bg-primary-container"></div>
+<div class="flex items-center gap-md pl-sm">
+<div class="w-12 h-12 rounded-full overflow-hidden shrink-0 border border-outline-variant bg-surface-container-high">
+<img alt="Dr. Meera Krishnan" class="w-full h-full object-cover" data-alt="A high-contrast, professional headshot of an academic female faculty member, Dr. Meera Krishnan, against a dark teal, technical background. She has a neutral, focused expression. Lighting is sharp and angular, emphasizing competence and authority. The aesthetic is clean and modern." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCH4xLGGS2Tr2-_NpcuYl77JfGQqXoa0Vs8OihoHpcsJniJtrbSEsIXuuXc-DvoHq8FUgsq4W8d9Z2uB_lfJcw-ciPsX04cfnk0oMB2qyDZX97bo8pSI3NgEFb5sLEzYm-d8SE2k5tCOJvtXHevUKmzNkV168DMyfBvisPHg7TfiM6Q3RVAJwN3Iq1ZSZvyyxgjon_okqjQaIvyxEmVaYSfJkmtCLVAYf3LS12aBjA0k-NYbTyqgfBH"/>
+</div>
+<div>
+<div class="font-headline-md text-[16px] font-medium text-on-surface flex items-center gap-sm">
+                                Dr. Meera Krishnan
+                                <span class="material-symbols-outlined text-[16px] text-primary-container" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+</div>
+<div class="font-body-md text-[13px] text-on-surface-variant mt-xs flex flex-wrap items-center gap-x-2">
+<span>meera.k@college.edu</span>
+<span class="text-outline-variant">·</span>
+<span class="font-data-mono text-[13px]">FAC-0114</span>
+<span class="text-outline-variant">·</span>
+<span>Computer Science</span>
+</div>
+</div>
+</div>
+<div class="pl-sm sm:pl-0">
+<span class="inline-flex items-center px-2 py-1 rounded border border-outline-variant bg-[#0b1e23] text-on-surface-variant font-label-caps text-[10px] uppercase tracking-wider">
+                            Faculty
+                        </span>
+</div>
+</div>
+</div>
+<!-- Capabilities Panel -->
+<div class="bg-level-1 border border-outline-variant rounded-xl overflow-hidden mb-xl">
+<div class="px-lg py-md border-b border-outline-variant bg-[#0a2730]">
+<h3 class="font-body-lg font-medium text-on-surface">Capabilities</h3>
+</div>
+<div class="flex flex-col">
+<!-- Capability Row: Manage Students (OFF) -->
+<div class="px-lg py-md border-b border-outline-variant flex items-start sm:items-center justify-between gap-md hover:bg-level-2 transition-colors">
+<div>
+<div class="font-body-md font-medium text-on-surface mb-1">Manage students</div>
+<div class="font-body-md text-[13px] text-on-surface-variant">Create, edit and deactivate students</div>
+</div>
+<div class="relative inline-block w-10 mr-2 align-middle select-none transition duration-200 ease-in shrink-0">
+<input class="toggle-checkbox absolute block w-5 h-5 rounded-full bg-[#E6F5F4] border-2 border-outline-variant appearance-none cursor-pointer z-10 top-[2px] left-[2px] transition-all duration-200" id="toggle1" name="toggle" type="checkbox"/>
+<label class="toggle-label block overflow-hidden h-6 rounded-full bg-surface-variant cursor-pointer" for="toggle1"></label>
+</div>
+</div>
+<!-- Capability Row: Reset PIN (OFF) -->
+<div class="px-lg py-md border-b border-outline-variant flex items-start sm:items-center justify-between gap-md hover:bg-level-2 transition-colors">
+<div>
+<div class="font-body-md font-medium text-on-surface mb-1">Reset student PIN</div>
+<div class="font-body-md text-[13px] text-on-surface-variant">Reset a student's login PIN</div>
+</div>
+<div class="relative inline-block w-10 mr-2 align-middle select-none transition duration-200 ease-in shrink-0">
+<input class="toggle-checkbox absolute block w-5 h-5 rounded-full bg-[#E6F5F4] border-2 border-outline-variant appearance-none cursor-pointer z-10 top-[2px] left-[2px] transition-all duration-200" id="toggle2" name="toggle" type="checkbox"/>
+<label class="toggle-label block overflow-hidden h-6 rounded-full bg-surface-variant cursor-pointer" for="toggle2"></label>
+</div>
+</div>
+<!-- Capability Row: Manage Lectures (ON) -->
+<div class="px-lg py-md border-b border-outline-variant flex items-start sm:items-center justify-between gap-md bg-[#092b34] hover:bg-level-2 transition-colors">
+<div>
+<div class="font-body-md font-medium text-on-surface mb-1">Manage all lectures</div>
+<div class="font-body-md text-[13px] text-on-surface-variant">Create and edit any lecture, not only their own</div>
+</div>
+<div class="relative inline-block w-10 mr-2 align-middle select-none transition duration-200 ease-in shrink-0">
+<input checked="" class="toggle-checkbox absolute block w-5 h-5 rounded-full bg-[#03151A] border-2 border-primary-container appearance-none cursor-pointer z-10 top-[2px] right-[2px] transition-all duration-200 translate-x-[16px]" id="toggle3" name="toggle" type="checkbox"/>
+<label class="toggle-label block overflow-hidden h-6 rounded-full bg-primary-container cursor-pointer" for="toggle3"></label>
+</div>
+</div>
+<!-- Capability Row: View Reports (ON) -->
+<div class="px-lg py-md border-b border-outline-variant flex items-start sm:items-center justify-between gap-md bg-[#092b34] hover:bg-level-2 transition-colors">
+<div>
+<div class="font-body-md font-medium text-on-surface mb-1">View all reports</div>
+<div class="font-body-md text-[13px] text-on-surface-variant">Attendance reports across every lecture</div>
+</div>
+<div class="relative inline-block w-10 mr-2 align-middle select-none transition duration-200 ease-in shrink-0">
+<input checked="" class="toggle-checkbox absolute block w-5 h-5 rounded-full bg-[#03151A] border-2 border-primary-container appearance-none cursor-pointer z-10 top-[2px] right-[2px] transition-all duration-200 translate-x-[16px]" id="toggle4" name="toggle" type="checkbox"/>
+<label class="toggle-label block overflow-hidden h-6 rounded-full bg-primary-container cursor-pointer" for="toggle4"></label>
+</div>
+</div>
+<!-- Capability Row: Export (ON) -->
+<div class="px-lg py-md border-b border-outline-variant flex items-start sm:items-center justify-between gap-md bg-[#092b34] hover:bg-level-2 transition-colors">
+<div>
+<div class="font-body-md font-medium text-on-surface mb-1">Export attendance</div>
+<div class="font-body-md text-[13px] text-on-surface-variant">Download any attendance register</div>
+</div>
+<div class="relative inline-block w-10 mr-2 align-middle select-none transition duration-200 ease-in shrink-0">
+<input checked="" class="toggle-checkbox absolute block w-5 h-5 rounded-full bg-[#03151A] border-2 border-primary-container appearance-none cursor-pointer z-10 top-[2px] right-[2px] transition-all duration-200 translate-x-[16px]" id="toggle5" name="toggle" type="checkbox"/>
+<label class="toggle-label block overflow-hidden h-6 rounded-full bg-primary-container cursor-pointer" for="toggle5"></label>
+</div>
+</div>
+<!-- Capability Row: Networks (OFF) -->
+<div class="px-lg py-md border-b border-outline-variant flex items-start sm:items-center justify-between gap-md hover:bg-level-2 transition-colors">
+<div>
+<div class="font-body-md font-medium text-on-surface mb-1">Manage networks</div>
+<div class="font-body-md text-[13px] text-on-surface-variant">Campus network settings</div>
+</div>
+<div class="relative inline-block w-10 mr-2 align-middle select-none transition duration-200 ease-in shrink-0">
+<input class="toggle-checkbox absolute block w-5 h-5 rounded-full bg-[#E6F5F4] border-2 border-outline-variant appearance-none cursor-pointer z-10 top-[2px] left-[2px] transition-all duration-200" id="toggle6" name="toggle" type="checkbox"/>
+<label class="toggle-label block overflow-hidden h-6 rounded-full bg-surface-variant cursor-pointer" for="toggle6"></label>
+</div>
+</div>
+<!-- Capability Row: Logs (OFF) -->
+<div class="px-lg py-md flex items-start sm:items-center justify-between gap-md hover:bg-level-2 transition-colors">
+<div>
+<div class="font-body-md font-medium text-on-surface mb-1">View audit logs</div>
+<div class="font-body-md text-[13px] text-on-surface-variant">Read the audit trail</div>
+</div>
+<div class="relative inline-block w-10 mr-2 align-middle select-none transition duration-200 ease-in shrink-0">
+<input class="toggle-checkbox absolute block w-5 h-5 rounded-full bg-[#E6F5F4] border-2 border-outline-variant appearance-none cursor-pointer z-10 top-[2px] left-[2px] transition-all duration-200" id="toggle7" name="toggle" type="checkbox"/>
+<label class="toggle-label block overflow-hidden h-6 rounded-full bg-surface-variant cursor-pointer" for="toggle7"></label>
+</div>
+</div>
+<!-- Restricted Section -->
+<div class="bg-[#051a21] border-t border-outline-variant opacity-80">
+<div class="px-lg py-sm border-b border-outline-variant/50">
+<span class="font-label-caps text-[10px] text-on-surface-variant uppercase tracking-widest flex items-center gap-xs">
+<span class="material-symbols-outlined text-[14px]" style="font-variation-settings: 'FILL' 0;">lock</span>
+                                Restricted Level 2
+                            </span>
+</div>
+<!-- Capability Row: Manage Staff (Disabled) -->
+<div class="px-lg py-md border-b border-outline-variant/50 flex items-start sm:items-center justify-between gap-md opacity-60">
+<div>
+<div class="font-body-md font-medium text-on-surface-variant flex items-center gap-sm mb-1">
+                                    Manage staff
+                                    <span class="px-2 py-[2px] rounded border border-outline-variant/30 bg-surface text-outline-variant font-label-caps text-[9px] uppercase">Not grantable</span>
+</div>
+<div class="font-body-md text-[13px] text-outline-variant">Anyone who can edit staff accounts can create an administrator</div>
+</div>
+<div class="relative inline-block w-10 mr-2 align-middle select-none shrink-0 opacity-50 cursor-not-allowed">
+<input class="absolute block w-5 h-5 rounded-full bg-outline-variant border-2 border-outline-variant/50 appearance-none z-10 top-[2px] left-[2px]" disabled="" type="checkbox"/>
+<label class="block overflow-hidden h-6 rounded-full bg-surface-variant"></label>
+</div>
+</div>
+<!-- Capability Row: Manage Access (Disabled) -->
+<div class="px-lg py-md flex items-start sm:items-center justify-between gap-md opacity-60">
+<div>
+<div class="font-body-md font-medium text-on-surface-variant flex items-center gap-sm mb-1">
+                                    Manage staff access
+                                    <span class="px-2 py-[2px] rounded border border-outline-variant/30 bg-surface text-outline-variant font-label-caps text-[9px] uppercase">Not grantable</span>
+</div>
+<div class="font-body-md text-[13px] text-outline-variant">Would let a teacher grant themselves every other permission</div>
+</div>
+<div class="relative inline-block w-10 mr-2 align-middle select-none shrink-0 opacity-50 cursor-not-allowed">
+<input class="absolute block w-5 h-5 rounded-full bg-outline-variant border-2 border-outline-variant/50 appearance-none z-10 top-[2px] left-[2px]" disabled="" type="checkbox"/>
+<label class="block overflow-hidden h-6 rounded-full bg-surface-variant"></label>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Footer Actions -->
+<div class="flex flex-col sm:flex-row items-center justify-between gap-md pt-md border-t border-outline-variant mt-auto">
+<div class="font-body-md text-[13px] text-on-surface-variant flex items-center gap-xs">
+<span class="material-symbols-outlined text-[16px]" style="font-variation-settings: 'FILL' 0;">history</span>
+                    Every change is written to the audit log.
+                </div>
+<button class="w-full sm:w-auto bg-primary-container text-[#03151A] font-label-caps text-[13px] uppercase tracking-wider px-xl py-[12px] rounded-[10px] hover:bg-primary transition-colors focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:ring-offset-background font-bold">
+                    Save changes
+                </button>
+</div>
+</div>
+</main>
+<!-- BottomNavBar (from JSON, mobile only) -->
+<nav class="fixed bottom-0 w-full z-50 h-16 bg-background dark:bg-background border-t border-outline-variant dark:border-outline-variant flex justify-around items-center px-gutter md:hidden pb-safe">
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-on-surface-variant scale-95 active:scale-90 transition-transform w-16" href="#">
+<span class="material-symbols-outlined mb-1" style="font-variation-settings: 'FILL' 0;">home</span>
+<span class="font-label-caps text-[9px] uppercase">Home</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-on-surface-variant scale-95 active:scale-90 transition-transform w-16" href="#">
+<span class="material-symbols-outlined mb-1" style="font-variation-settings: 'FILL' 0;">qr_code_scanner</span>
+<span class="font-label-caps text-[9px] uppercase">Scan</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-on-surface-variant scale-95 active:scale-90 transition-transform w-16" href="#">
+<span class="material-symbols-outlined mb-1" style="font-variation-settings: 'FILL' 0;">history</span>
+<span class="font-label-caps text-[9px] uppercase">History</span>
+</a>
+<a class="flex flex-col items-center justify-center text-primary dark:text-primary bg-on-secondary dark:bg-on-secondary rounded-lg px-3 py-1 scale-95 active:scale-90 transition-transform w-16" href="#">
+<span class="material-symbols-outlined mb-1" style="font-variation-settings: 'FILL' 1;">person</span>
+<span class="font-label-caps text-[9px] uppercase">Profile</span>
+</a>
+</nav>
+</body></html>

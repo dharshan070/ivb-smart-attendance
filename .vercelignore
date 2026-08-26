@@ -1,0 +1,26 @@
+# Keep the deployment upload to what actually builds and runs.
+
+# The supplied Stitch design packs — ~2.4 MB of PNGs and reference HTML. They are the
+# source of truth for the UI and belong in the repository, but Vercel does not build from
+# them and should not spend an upload on them.
+design/
+*.zip
+
+# Dev-only tooling. Seeding, the end-to-end walkthrough and the migration dump all refuse
+# to run outside development anyway.
+scripts/
+tests/
+vitest.config.ts
+
+# Documentation.
+DEPLOYMENT.md
+CLAUDE.md
+
+# Never upload secrets. Environment variables are set on Vercel, not shipped.
+.env
+.env.*
+
+# Build artefacts and dependencies — Vercel installs and builds these itself.
+node_modules/
+.next/
+dev-server.log
