@@ -20,6 +20,9 @@ Done on 2026-08-26, so do not redo them:
   and were dumped after the fact.
 - **Task 1 — the login gate — is wired and tested.** See below.
 - **Task 2 — the student "device not recognised" screen — is built and tested.** See below.
+- **The admin 2FA "invalid OTP" report is diagnosed and fixed.** See *Two-factor
+  authentication* below — the TOTP maths was never wrong, and `npm run e2e` was the thing
+  breaking authenticators.
 
 The next thing to do is task 1 in the list below (the staff approval queue).
 
@@ -106,6 +109,60 @@ The full original spec is `ivb-smart-attendance.prompt.json`.
 
 ---
 
+## Two-factor authentication — the "correct OTP is rejected" report
+
+**The TOTP implementation was not the problem.** It is RFC 6238, SHA1, 6 digits, 30s,
+±1 step of drift, and `tests/totp.test.ts` now proves every part of it — including leading
+zeros, expiry, cross-account isolation, and that the provisioning URI advertises exactly
+the parameters the server verifies against. The code is a string from the input box to the
+comparison; nothing coerces it to a number.
+
+### Root cause — two separate things, neither of them the algorithm
+
+**1. `npm run e2e` was destroying the administrator's enrolment.** The harness needs to
+enrol 2FA from scratch, because it cannot generate codes for a secret it has never seen.
+It did that by permanently nulling `totp_secret_encrypted`, `totp_enrolled_at` and all ten
+`recovery_codes_hashed` for `admin@ivb.edu` — with no restore. Anyone who had paired a
+real authenticator with that account found every code rejected as `INVALID` from the next
+e2e run onwards, and nothing in the product could explain why. **This is the one mechanism
+in the repo that turns a working authenticator into an invalid one.**
+
+**2. The account in the report does not exist.** `sunanda.venkat5@gmail.com` is not in
+`faculty`. The only accounts are `admin@ivb.edu`, `ananya.rao@ivb.edu` and
+`vikram.iyer@ivb.edu`. An unknown email is refused by `/api/auth/login` with the generic
+`INVALID` **before 2FA is ever reached** — so it reads as a rejected OTP, but the second
+factor was never involved.
+
+⚠️ **There is no email-delivered OTP in this system, and never has been.** No SMTP, no
+SendGrid, no Twilio — check for yourself. The second factor is an authenticator app paired
+from a QR code shown once at enrolment. Expecting a code to arrive by email will always
+look like "the OTP is being rejected".
+
+### What was fixed
+
+- **`scripts/e2e.ts` now BORROWS the enrolment and hands it back**, including when the run
+  fails partway (`restoreAdmin2fa`, called from the cleanup `finally` and from the
+  top-level `catch`).
+- **`npm run admin:2fa-reset -- <email> --confirm [--new-password]`** — break glass for a
+  locked-out sole administrator. The in-product path (Admin → Staff → Reset access, "also
+  clear their authenticator") is still the normal one and is better, because it is audited
+  against the admin who did it — but it needs a SECOND admin, and there is only one. This
+  needs the service-role key instead, writes a `TOTP_RESET_BREAK_GLASS` audit row, and
+  revokes the account's live sessions. **It does not weaken 2FA**: the next sign-in returns
+  `ENROL_2FA_REQUIRED` and no session is promoted until a code verifies.
+
+### Re-enrolment step — required once, now
+
+`admin@ivb.edu` was left holding a secret from an e2e run that nobody has, so it has been
+cleared. **Sign in with the password below and you will be walked through pairing an
+authenticator**: scan the QR, save the ten recovery codes, enter a code. Nothing else is
+needed, and 2FA is never skipped.
+
+To use a different email, create it in Admin → Staff first — this tool deliberately will
+not conjure an account.
+
+---
+
 ## Decisions already made — do not silently reopen
 
 | Decision | Why |
@@ -176,6 +233,10 @@ document nobody can read. Either dig them out or write the acceptance tests fres
 - **`npm run seed` clears every student's device binding** (dev only, and it deletes rather
   than retires — the opposite of what production does). Without that, the demo accounts
   meet the next person with "ask staff to approve this device".
+- **`npm run e2e` runs against the SAME database production points at.** It borrows and
+  restores the admin's 2FA now, and cleans up its lectures and device bindings, but a test
+  run and a real sign-in still share one set of credentials. A separate Supabase project
+  for dev is the real fix and has not been done.
 - **The dev server is started from `.claude/launch.json`**, not by hand. `next dev` binds
   0.0.0.0, so a phone on the same Wi-Fi can reach it — handy for testing the device screen
   on a real handset, and worth remembering when an unexplained rebind request shows up
@@ -189,9 +250,9 @@ document nobody can read. Either dig them out or write the acceptance tests fres
 
 ```bash
 npm run check:key      # is the database key valid?
-npm run test           # 33 vitest cases: the SQL suites, plus the notice parser
+npm run test           # 46 vitest cases: SQL suites, the notice parser, the TOTP maths
 npm run build && npm run check:bundle
-npm run e2e            # 49 checks against localhost
+npm run e2e            # 57 checks against localhost
 IVB_E2E_BASE_URL=https://ivb-smart-attendance.vercel.app npm run e2e
 ```
 
@@ -219,6 +280,10 @@ select * from ivb_test_device_login_gate();     -- a refusal is recorded, never 
 | Admin | `admin@ivb.edu` / `Chalkboard-Ledger-2026` — demands 2FA enrolment |
 
 `21CS001` is deliberately left needing a PIN change on first sign-in.
+
+The admin's 2FA is **not** seeded — an authenticator is paired by a human, once. `npm run
+seed` does not touch it and `npm run e2e` now restores it. To clear a broken pairing, use
+`npm run admin:2fa-reset`.
 
 Re-seed with `npm run seed`. Add `-- --live` to shift the lecture so it is running now.
 

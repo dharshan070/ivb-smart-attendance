@@ -13,7 +13,8 @@
     "e2e": "tsx --conditions=react-server scripts/e2e.ts",
     "migrations:dump": "tsx --conditions=react-server scripts/dump-migrations.ts",
     "check:bundle": "tsx --conditions=react-server scripts/check-bundle.ts",
-    "check:key": "tsx --conditions=react-server scripts/check-key.ts"
+    "check:key": "tsx --conditions=react-server scripts/check-key.ts",
+    "admin:2fa-reset": "tsx --conditions=react-server scripts/admin-2fa-reset.ts"
   },
   "dependencies": {
     "@aws-sdk/client-rekognition": "^3.1116.0",

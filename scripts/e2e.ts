@@ -113,6 +113,55 @@ class Session {
 }
 
 /* ---------------------------------------------------------------------------
+   The admin's authenticator is BORROWED, never destroyed
+   ---------------------------------------------------------------------------
+
+   This harness has to enrol 2FA from scratch, because it cannot generate codes for a
+   secret it has never seen. It used to do that by wiping the admin's secret, enrolment
+   timestamp and all ten recovery codes — permanently. Anyone who had paired a real
+   authenticator with admin@ivb.edu found every code rejected as INVALID from the next
+   e2e run onwards, with nothing in the product to explain why.
+
+   So: snapshot first, restore afterwards, including when the run fails partway.
+
+   The deeper problem is that this database is the one production points at. Until there is
+   a separate dev project, a test run and a real sign-in share one set of credentials, and
+   a restore is the most this script can honestly offer.
+   --------------------------------------------------------------------------- */
+
+interface Admin2faSnapshot {
+  principalId: string;
+  totp_secret_encrypted: string | null;
+  totp_enrolled_at: string | null;
+  recovery_codes_hashed: string[] | null;
+}
+
+let borrowedAdmin2fa: Admin2faSnapshot | null = null;
+
+async function restoreAdmin2fa(): Promise<void> {
+  if (!borrowedAdmin2fa) return;
+
+  const snapshot = borrowedAdmin2fa;
+  borrowedAdmin2fa = null;
+
+  await db
+    .from("auth_credentials")
+    .update({
+      totp_secret_encrypted: snapshot.totp_secret_encrypted,
+      totp_enrolled_at: snapshot.totp_enrolled_at,
+      recovery_codes_hashed: snapshot.recovery_codes_hashed,
+    })
+    .eq("principal_type", "faculty")
+    .eq("principal_id", snapshot.principalId);
+
+  console.log(
+    snapshot.totp_secret_encrypted
+      ? "  note  admin@ivb.edu's own 2FA enrolment restored"
+      : "  note  admin@ivb.edu had no enrolment before this run; left unenrolled",
+  );
+}
+
+/* ---------------------------------------------------------------------------
    Reporting
    --------------------------------------------------------------------------- */
 
@@ -570,14 +619,29 @@ async function main() {
   const before = (response.body.capabilities as string[]) ?? [];
   check("and holds exactly the capability they were granted", before.includes("VIEW_ALL_REPORTS"), before.join(", ") || "none");
 
-  // Clear any previous enrolment so every run exercises the FULL 2FA path.
-  //
-  // Without this, a second run finds the admin already enrolled, the harness has no
-  // authenticator secret to generate a code with, and the run reports a failure that is
-  // really just "this script cannot do TOTP maths without the seed". The product refusing
-  // an unverified session is correct; the harness needing a fresh enrolment is the part to
-  // fix. Dev-only, against seeded credentials.
+  // Borrow the admin's 2FA for the length of this run, then hand it back. See the note
+  // above restoreAdmin2fa — this used to be a permanent wipe, and it is exactly what turns
+  // a working authenticator into "that code is not valid".
   const { data: adminRow } = await db.from("faculty").select("id").eq("email", "admin@ivb.edu").single();
+
+  const { data: adminCredential } = await db
+    .from("auth_credentials")
+    .select("totp_secret_encrypted, totp_enrolled_at, recovery_codes_hashed")
+    .eq("principal_type", "faculty")
+    .eq("principal_id", adminRow!.id)
+    .maybeSingle();
+
+  borrowedAdmin2fa = {
+    principalId: adminRow!.id,
+    totp_secret_encrypted: adminCredential?.totp_secret_encrypted ?? null,
+    totp_enrolled_at: adminCredential?.totp_enrolled_at ?? null,
+    recovery_codes_hashed: adminCredential?.recovery_codes_hashed ?? null,
+  };
+
+  if (adminCredential?.totp_secret_encrypted) {
+    console.log("  note  borrowing admin@ivb.edu's 2FA enrolment; it is restored at the end");
+  }
+
   await db
     .from("auth_credentials")
     .update({ totp_secret_encrypted: null, totp_enrolled_at: null, recovery_codes_hashed: null })
@@ -603,6 +667,22 @@ async function main() {
     `HTTP ${response.status}`,
   );
 
+  for (const guarded of ["/api/admin/students", "/api/admin/staff", "/api/faculty/lectures"]) {
+    response = await admin.request(guarded);
+    check(
+      `  ...including ${guarded}`,
+      response.status === 401 || response.status === 403,
+      `HTTP ${response.status}`,
+    );
+  }
+
+  response = await admin.request("/admin");
+  check(
+    "  ...and /admin itself serves no markup to a half-authenticated session",
+    (response.status === 302 || response.status === 307) && !/staff access/i.test(response.text),
+    `HTTP ${response.status}`,
+  );
+
   let totpSecret: string | null = null;
   if (needsEnrolment) {
     response = await admin.request("/api/auth/2fa/enrol", { method: "POST" });
@@ -618,14 +698,83 @@ async function main() {
   }
 
   if (totpSecret) {
-    const code = new TOTP({ secret: Secret.fromBase32(totpSecret), digits: 6, period: 30 }).generate();
+    const authenticator = new TOTP({ secret: Secret.fromBase32(totpSecret), digits: 6, period: 30 });
+
+    // ---- a wrong code, before the right one ------------------------------
+    const real = authenticator.generate();
+    const wrong = String((Number(real) + 1) % 1_000_000).padStart(6, "0");
+
+    response = await admin.request("/api/auth/2fa/verify", { method: "POST", body: { code: wrong } });
+    check(
+      "a wrong authenticator code is refused",
+      response.status === 401 && response.body.status === "INVALID",
+      `HTTP ${response.status} ${String(response.body.status)}`,
+    );
+
+    response = await admin.request("/api/admin/staff-access");
+    check(
+      "  ...and refusing it promotes nothing — the session is still shut out",
+      response.status === 401 || response.status === 403,
+      `HTTP ${response.status}`,
+    );
+
+    // A code from ten periods ago is one an attacker read over a shoulder five minutes ago.
+    const stale = authenticator.generate({ timestamp: Date.now() - 5 * 60 * 1000 });
+    response = await admin.request("/api/auth/2fa/verify", { method: "POST", body: { code: stale } });
+    check(
+      "an expired code is refused, however real it once was",
+      response.status === 401 && response.body.status === "INVALID",
+      `HTTP ${response.status} ${String(response.body.status)}`,
+    );
+
+    // ---- the right one ---------------------------------------------------
+    const code = authenticator.generate();
     response = await admin.request("/api/auth/2fa/verify", { method: "POST", body: { code } });
     check("a valid authenticator code promotes the session and lands on /admin", response.body.landing_route === "/admin", String(response.body.status));
+    check(
+      "  ...and the response carries no secret, no recovery code and no OTP",
+      !/secret|recovery|provisioning|otpauth/i.test(response.text),
+      Object.keys(response.body).sort().join(","),
+    );
   }
 
   response = await admin.request("/api/admin/staff-access");
   const adminReachedIt = response.status === 200;
   check("the admin can now read Staff Access", adminReachedIt, `HTTP ${response.status}`);
+
+  // ---- signing out and back in must ask again ---------------------------
+  // On a SEPARATE session, so the one section 5 is about to use stays authenticated.
+  const relogin = new Session("admin-relogin");
+  await relogin.request("/api/auth/login", {
+    method: "POST",
+    body: { identifier: "admin@ivb.edu", secret: "Chalkboard-Ledger-2026" },
+  });
+  await relogin.request("/api/auth/logout", { method: "POST" });
+
+  response = await relogin.request("/api/auth/login", {
+    method: "POST",
+    body: { identifier: "admin@ivb.edu", secret: "Chalkboard-Ledger-2026" },
+  });
+  check(
+    "after signing out, the password alone still does not open the account",
+    response.body.status === "TWO_FACTOR_REQUIRED",
+    String(response.body.status),
+  );
+
+  response = await relogin.request("/api/admin/staff-access");
+  check(
+    "  ...and that fresh pending session reaches nothing either",
+    response.status === 401 || response.status === 403,
+    `HTTP ${response.status}`,
+  );
+
+  // Enrolment cannot be restarted to get a secret the attacker chooses.
+  response = await relogin.request("/api/auth/2fa/enrol", { method: "POST" });
+  check(
+    "  ...and re-enrolment is refused for an account that is already enrolled",
+    response.status === 409 && !/secret|otpauth/i.test(response.text),
+    `HTTP ${response.status} ${String(response.body.error)}`,
+  );
 
   /* ===== 5. A revoke takes effect on the NEXT request =================== */
   if (adminReachedIt) {
@@ -806,13 +955,17 @@ async function main() {
       await db.from("attendance_sessions").delete().in("id", ids);
     }
     await db.from("guest_lectures").delete().eq("id", lectureId);
+    await restoreAdmin2fa();
   }
 
   console.log(`\n${passed} passed, ${failed} failed`);
   if (failed > 0) process.exit(1);
 }
 
-main().catch((error) => {
+main().catch(async (error) => {
   console.error("\nWalkthrough failed:", error);
+  // A run that dies halfway must not leave a real administrator locked out of their own
+  // account. That is the whole reason the snapshot exists.
+  await restoreAdmin2fa().catch(() => {});
   process.exit(1);
 });
