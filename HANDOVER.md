@@ -19,8 +19,9 @@ Done on 2026-08-26, so do not redo them:
   file claiming 33 were "verified present" was wrong: 28–33 existed only inside Supabase
   and were dumped after the fact.
 - **Task 1 — the login gate — is wired and tested.** See below.
+- **Task 2 — the student "device not recognised" screen — is built and tested.** See below.
 
-The next thing to do is task 1 in the list below (the student screen).
+The next thing to do is task 1 in the list below (the staff approval queue).
 
 ⚠️ **Only run ONE agent session against this folder.** Two sessions collided on
 2026-08-26 and corrupted `.env.local` — a comment lost its `#` and the Face++ keys were
@@ -70,25 +71,36 @@ The full original spec is `ivb-smart-attendance.prompt.json`.
   `src/lib/auth/device.ts` (server) and `src/lib/auth/device-id.ts` (browser).
   Migration 34 makes `DEVICE_NOT_BOUND` a recordable outcome that the lockout ignores —
   `select * from ivb_test_device_login_gate()`, plus 5 e2e checks
+- **The student screen.** `/login/device` (`src/app/login/device/`), reachable with no
+  session, covering all three states: waiting for staff, approved, and "this browser will
+  not store an id". It shows the live status of the student's own pending request and
+  flips to "approved" by itself — it polls `/api/auth/device-status` every 15s while
+  something can still change, and stops once it cannot.
+
+  **How it knows which request is theirs, without a session:** the sign-in endpoint leaves
+  an httpOnly cookie (`ivb_device_notice`, 30 min) holding just the request id. Not a
+  query parameter — that would put an internal id in browser history and in screenshots.
+  The note grants nothing: it answers "has staff decided yet?" about one request and
+  nothing else. `src/lib/auth/device-notice.ts` is pure and unit-tested, because a value
+  that survives its parser goes on to be a primary-key lookup.
+
+  The refusal response itself now carries **only** `status` and `message` — the request
+  id, the kind, the fingerprint and the policy all stay server-side
 
 **Not done — the next tasks, roughly in order:**
 
-1. **Student screen** for "your device is not recognised — ask staff", showing the pending
-   request. Right now the login form shows the server's message inline and nothing more;
-   the two statuses to branch on are `DEVICE_NOT_BOUND` (with `kind` and `request_id`)
-   and `DEVICE_UNIDENTIFIED` (the browser refused to store an id).
-2. **Staff approval queue** — `ivb_list_rebind_requests` / `ivb_decide_rebind` exist and are
+1. **Staff approval queue** — `ivb_list_rebind_requests` / `ivb_decide_rebind` exist and are
    tested; this is UI plus two routes, gated on `APPROVE_DEVICE_REBIND`. Show the
    requested user-agent: staff are approving a device with the student in front of them,
    and `ivb_check_student_device` overwrites a pending request's fingerprint on every
    attempt, so whoever asked most recently is who gets approved.
-3. **Admin settings screen** — `ivb_list_settings` / `ivb_set_setting` exist. This is the
+2. **Admin settings screen** — `ivb_list_settings` / `ivb_set_setting` exist. This is the
    on/off switch the user explicitly asked for.
-4. **Camera capture** — `getUserMedia`, two frames ~1.5s apart for the liveness challenge.
+3. **Camera capture** — `getUserMedia`, two frames ~1.5s apart for the liveness challenge.
    Downscale to 720px long edge, JPEG 0.85. Keep `<input type="file" capture="user">` as a
    fallback. IVB is on its own domain so the camera genuinely works here.
-5. **Mobile-only enforcement** — setting exists (`student_mobile_only`), nothing reads it yet.
-6. **The acceptance tests**, especially **"punch-in with a different person's face fails"**.
+4. **Mobile-only enforcement** — setting exists (`student_mobile_only`), nothing reads it yet.
+5. **The acceptance tests**, especially **"punch-in with a different person's face fails"**.
    A system that only proves it says yes proves nothing. ⚠️ These were specified in §11 of
    `IVBPHASE7FACEPROMPT.md`, **which is not in this repo** — see "Missing" below.
 
@@ -164,6 +176,10 @@ document nobody can read. Either dig them out or write the acceptance tests fres
 - **`npm run seed` clears every student's device binding** (dev only, and it deletes rather
   than retires — the opposite of what production does). Without that, the demo accounts
   meet the next person with "ask staff to approve this device".
+- **The dev server is started from `.claude/launch.json`**, not by hand. `next dev` binds
+  0.0.0.0, so a phone on the same Wi-Fi can reach it — handy for testing the device screen
+  on a real handset, and worth remembering when an unexplained rebind request shows up
+  with an Android user-agent.
 - **`vercel env add` hides what you paste.** A failed paste stores an empty value silently.
   Always verify with `vercel env pull` afterwards.
 
@@ -173,9 +189,9 @@ document nobody can read. Either dig them out or write the acceptance tests fres
 
 ```bash
 npm run check:key      # is the database key valid?
-npm run test           # 27 vitest cases over the SQL suites
+npm run test           # 33 vitest cases: the SQL suites, plus the notice parser
 npm run build && npm run check:bundle
-npm run e2e            # 34 checks against localhost
+npm run e2e            # 49 checks against localhost
 IVB_E2E_BASE_URL=https://ivb-smart-attendance.vercel.app npm run e2e
 ```
 

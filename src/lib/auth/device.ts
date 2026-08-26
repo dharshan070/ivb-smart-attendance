@@ -1,5 +1,13 @@
 import "server-only";
 
+import { cookies } from "next/headers";
+
+import {
+  DEVICE_NOTICE_COOKIE,
+  DEVICE_NOTICE_TTL_MINUTES,
+  encodeDeviceNotice,
+  type DeviceNotice,
+} from "@/lib/auth/device-notice";
 import { keyedHash } from "@/lib/crypto";
 import { rpc } from "@/lib/supabase/rpc";
 import { serviceClient } from "@/lib/supabase/service";
@@ -38,11 +46,29 @@ export function deviceFingerprint(deviceId: string | null | undefined): string |
   return trimmed ? keyedHash(trimmed) : null;
 }
 
+/**
+ * What the sign-in endpoints send back.
+ *
+ * A status the form can branch on and a sentence the student can act on — and nothing
+ * else. The request id, the kind of block, the fingerprint and the policy in force all
+ * stay server-side; the screen learns what it needs from /api/auth/device-status, which
+ * reads the httpOnly note rather than trusting anything the page was handed.
+ */
 export interface DeviceRefusal {
   status: "DEVICE_NOT_BOUND" | "DEVICE_UNIDENTIFIED";
   message: string;
-  kind?: "DEVICE_CHANGE" | "RELOGIN";
-  request_id?: string;
+}
+
+/** Leave the note that /login/device reads. Nothing else in the system consumes it. */
+async function leaveNotice(notice: DeviceNotice): Promise<void> {
+  const store = await cookies();
+  store.set(DEVICE_NOTICE_COOKIE, encodeDeviceNotice(notice), {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge: DEVICE_NOTICE_TTL_MINUTES * 60,
+  });
 }
 
 /**
@@ -70,6 +96,7 @@ export async function studentDeviceGate(options: {
   if (decision.decision === "BLOCKED") {
     // The browser sent no id — private browsing, storage blocked, or a client that is not
     // the sign-in form. Say what would fix it; the student cannot act on "blocked".
+    await leaveNotice({ state: "UNIDENTIFIED" });
     return {
       status: "DEVICE_UNIDENTIFIED",
       message:
@@ -78,13 +105,13 @@ export async function studentDeviceGate(options: {
     };
   }
 
+  await leaveNotice({ state: "NOT_BOUND", requestId: decision.request_id });
+
   return {
     status: "DEVICE_NOT_BOUND",
-    kind: decision.kind,
-    request_id: decision.request_id,
     message:
       decision.kind === "DEVICE_CHANGE"
-        ? "This is not the device you normally sign in on. Staff need to approve it before you can continue — your request is waiting for them."
-        : "Signing in again needs staff approval. Your request is waiting for them.",
+        ? "This is not the device you normally sign in on. Staff need to approve it before you can continue."
+        : "Signing in again needs staff approval.",
   };
 }

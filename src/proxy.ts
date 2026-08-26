@@ -38,8 +38,13 @@ const PUBLIC_PATHS = new Set<string>([
   "/",
   "/login",
   "/login/set-secret",
+  // Where a student lands when their device is refused. They have no session — being
+  // refused is precisely what stopped one being issued — so this cannot sit behind the
+  // gate. It renders nothing but the state of their own pending request.
+  "/login/device",
   "/api/auth/login",
   "/api/auth/set-secret",
+  "/api/auth/device-status",
   "/api/auth/logout",
 ]);
 

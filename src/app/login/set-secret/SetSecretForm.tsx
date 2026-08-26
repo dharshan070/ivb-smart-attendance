@@ -70,7 +70,13 @@ export function SetSecretForm() {
           return;
         case "DEVICE_NOT_BOUND":
         case "DEVICE_UNIDENTIFIED":
-          setError(payload.message ?? "This device is not recognised. Ask staff to approve it.");
+          // The PIN was right; the device was not recognised. That needs a screen, not a
+          // red line under a form — the student has to be told what happened, that their
+          // credentials were fine, and who can actually unblock them.
+          //
+          // WHICH of the two states it is does not travel in this URL. The server left an
+          // httpOnly note when it refused, and /login/device reads that.
+          router.replace("/login/device");
           return;
         default:
           setError(payload.message ?? "Invalid credentials.");

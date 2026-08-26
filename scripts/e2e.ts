@@ -48,14 +48,26 @@ const DEVICE_BOUND_PATHS = ["/api/auth/login", "/api/auth/set-secret"];
    --------------------------------------------------------------------------- */
 
 class Session {
-  private cookie = "";
+  // A jar, not a single cookie. Sign-in now sets two: the session, and the httpOnly note
+  // that /login/device reads. Keeping only one of them made this harness stop behaving
+  // like the browser it is standing in for.
+  private jar = new Map<string, string>();
 
   constructor(readonly label: string) {}
+
+  /** What a server-side check would see. Used to assert a cookie was set at all. */
+  cookieNames(): string[] {
+    return [...this.jar.keys()].sort();
+  }
+
+  setCookie(name: string, value: string): void {
+    this.jar.set(name, value);
+  }
 
   async request(
     path: string,
     init: { method?: string; body?: unknown } = {},
-  ): Promise<{ status: number; body: Record<string, unknown> }> {
+  ): Promise<{ status: number; body: Record<string, unknown>; text: string }> {
     // Spread second so a call site that sets device_id deliberately — including one that
     // sets it to undefined to mean "send nothing" — always wins.
     const outgoing =
@@ -67,18 +79,25 @@ class Session {
       method: init.method ?? "GET",
       headers: {
         ...(outgoing ? { "Content-Type": "application/json" } : {}),
-        ...(this.cookie ? { Cookie: this.cookie } : {}),
+        ...(this.jar.size
+          ? { Cookie: [...this.jar].map(([name, value]) => `${name}=${value}`).join("; ") }
+          : {}),
       },
       body: outgoing ? JSON.stringify(outgoing) : undefined,
       redirect: "manual",
     });
 
-    const setCookie = response.headers.getSetCookie?.() ?? [];
-    for (const raw of setCookie) {
-      const pair = raw.split(";")[0];
-      if (pair?.startsWith("ivb_session=")) {
-        this.cookie = pair.endsWith("=") ? "" : pair;
-      }
+    for (const raw of response.headers.getSetCookie?.() ?? []) {
+      const pair = raw.split(";")[0] ?? "";
+      const eq = pair.indexOf("=");
+      if (eq <= 0) continue;
+
+      const name = pair.slice(0, eq);
+      const value = pair.slice(eq + 1);
+      // An empty value is how a server deletes a cookie; mirror that rather than storing
+      // an empty string the next request would then send back.
+      if (value === "") this.jar.delete(name);
+      else this.jar.set(name, value);
     }
 
     const text = await response.text();
@@ -89,7 +108,7 @@ class Session {
       body = { raw: text.slice(0, 200) };
     }
 
-    return { status: response.status, body };
+    return { status: response.status, body, text };
   }
 }
 
@@ -191,7 +210,83 @@ async function main() {
     String(response.body.message ?? "").slice(0, 60),
   );
 
-  const rebindRequestId = String(response.body.request_id ?? "");
+  check(
+    "and it hands back NO request id, fingerprint or policy — only a status and a sentence",
+    Object.keys(response.body).sort().join(",") === "message,status",
+    Object.keys(response.body).sort().join(","),
+  );
+  check(
+    "the refusal leaves an httpOnly note for the device screen to read",
+    newPhone.cookieNames().includes("ivb_device_notice"),
+    newPhone.cookieNames().join(", ") || "no cookies",
+  );
+
+  // ---- the screen itself -------------------------------------------------
+  response = await newPhone.request("/api/auth/device-status");
+  const pending = (response.body.request ?? {}) as Record<string, unknown>;
+  check(
+    "the device screen can read its own pending request without a session",
+    response.status === 200 && response.body.state === "NOT_BOUND" && pending.status === "PENDING",
+    `${String(response.body.state)} / ${String(pending.status)}`,
+  );
+  check(
+    "and that status leaks no fingerprint, user agent, student id or policy",
+    Object.keys(pending).sort().join(",") === "decided_at,kind,requested_at,status" &&
+      !/fingerprint|user_agent|student_id|policy/i.test(response.text),
+    Object.keys(pending).sort().join(","),
+  );
+
+  response = await newPhone.request("/login/device");
+  check(
+    "/login/device renders for a student with no session at all",
+    response.status === 200 && /not recognised/i.test(response.text),
+    `HTTP ${response.status}`,
+  );
+  check(
+    "the page tells them their PIN was fine and staff are the next step",
+    /correct/i.test(response.text) &&
+      /staff/i.test(response.text) &&
+      !/invalid credentials/i.test(response.text),
+    "explains the block without blaming the credentials",
+  );
+  // Read the real row and assert its secrets by VALUE. Scanning for "something that looks
+  // like a hash" would trip over Next.js's own chunk hashes and prove nothing.
+  const { data: raised } = await db
+    .from("device_rebind_requests")
+    .select("id, device_fingerprint_hash, requested_user_agent")
+    .eq("status", "PENDING")
+    .order("requested_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  const pageMarkup = response.text;
+  check(
+    "and prints none of it: not the fingerprint, not the request id, not the roll number",
+    Boolean(raised) &&
+      !pageMarkup.includes(raised!.device_fingerprint_hash) &&
+      !pageMarkup.includes(raised!.id) &&
+      !pageMarkup.includes("21CS002"),
+    raised ? "checked against the real pending row" : "NO PENDING ROW FOUND",
+  );
+
+  // A note the student edited is not a note. It must degrade to "nothing pending", which
+  // is exactly what someone who never signed in sees.
+  const noteForger = new Session("device-note-forger");
+  noteForger.setCookie("ivb_device_notice", "request:' or 1=1 --");
+  response = await noteForger.request("/api/auth/device-status");
+  check(
+    "a forged device note is refused and reveals nothing",
+    response.status === 200 && response.body.state === "NONE",
+    String(response.body.state),
+  );
+
+  const stranger = new Session("device-no-note");
+  response = await stranger.request("/api/auth/device-status");
+  check(
+    "and a browser that was never refused is told the same thing",
+    response.status === 200 && response.body.state === "NONE",
+    String(response.body.state),
+  );
 
   // Sending nothing must fail closed, never bind an empty fingerprint that would then
   // match every other client sending nothing either.
@@ -204,6 +299,22 @@ async function main() {
     "a client that sends no device id is refused, not quietly bound",
     response.status === 403 && response.body.status === "DEVICE_UNIDENTIFIED",
     `HTTP ${response.status} ${String(response.body.status)}`,
+  );
+
+  response = await noStorage.request("/api/auth/device-status");
+  check(
+    "  ...and is told it is a BROWSER problem, not a pending approval",
+    response.body.state === "UNIDENTIFIED" && response.body.request === undefined,
+    String(response.body.state),
+  );
+
+  response = await noStorage.request("/login/device");
+  check(
+    "  ...and its screen asks them to allow site data, not to find a staff member",
+    response.status === 200 &&
+      /cannot identify this browser/i.test(response.text) &&
+      /site data|incognito|private/i.test(response.text),
+    `HTTP ${response.status}`,
   );
 
   // THE POINT OF MIGRATION 34. Those refusals must not have spent the student's five
@@ -237,10 +348,100 @@ async function main() {
     `HTTP ${response.status} ${String(response.body.status)}`,
   );
 
+  // ---- and what the student sees once staff say yes ---------------------
+  // On its own student, so approving a device here cannot disturb 21CS002's binding and
+  // the checks above that depend on it.
+  const { data: spare } = await db
+    .from("students")
+    .select("id")
+    .eq("roll_number", "21CS004")
+    .maybeSingle();
+
+  if (spare) {
+    await db.from("device_rebind_requests").delete().eq("student_id", spare.id);
+    await db.from("student_devices").delete().eq("student_id", spare.id);
+
+    // Bind one device, then arrive on another — the ordinary "I got a new phone" story.
+    const firstPhone = new Session("spare-first-phone");
+    await firstPhone.request("/api/auth/login", {
+      method: "POST",
+      body: { identifier: "21CS004", secret: "4827" },
+    });
+
+    const secondPhone = new Session("spare-second-phone");
+    response = await secondPhone.request("/api/auth/login", {
+      method: "POST",
+      body: { identifier: "21CS004", secret: "4827", device_id: "e2e-spare-second-phone" },
+    });
+    check(
+      "a second device raises a request the student can watch",
+      response.status === 403 && response.body.status === "DEVICE_NOT_BOUND",
+      `HTTP ${response.status} ${String(response.body.status)}`,
+    );
+
+    const { data: admin } = await db
+      .from("faculty")
+      .select("id")
+      .eq("email", "admin@ivb.edu")
+      .maybeSingle();
+
+    const { data: waiting } = await db
+      .from("device_rebind_requests")
+      .select("id")
+      .eq("student_id", spare.id)
+      .eq("status", "PENDING")
+      .maybeSingle();
+
+    if (admin && waiting) {
+      await db.rpc("ivb_decide_rebind" as never, {
+        p_actor_id: admin.id,
+        p_request_id: waiting.id,
+        p_approve: true,
+        p_note: "e2e: approving so the student-facing screen can be checked",
+      } as never);
+    }
+
+    response = await secondPhone.request("/api/auth/device-status");
+    check(
+      "once staff approve, the screen the student is sitting on says so",
+      response.body.state === "NOT_BOUND" &&
+        ((response.body.request ?? {}) as Record<string, unknown>).status === "APPROVED",
+      String(((response.body.request ?? {}) as Record<string, unknown>).status),
+    );
+
+    response = await secondPhone.request("/login/device");
+    check(
+      "  ...and the heading agrees with it — no 'not recognised' above 'approved'",
+      response.status === 200 &&
+        /device is approved/i.test(response.text) &&
+        !/is not recognised/i.test(response.text),
+      `HTTP ${response.status}`,
+    );
+
+    response = await secondPhone.request("/api/auth/login", {
+      method: "POST",
+      body: { identifier: "21CS004", secret: "4827", device_id: "e2e-spare-second-phone" },
+    });
+    check(
+      "  ...and the approval is real: the new device signs in",
+      response.body.status === "OK",
+      String(response.body.status),
+    );
+
+    await db.from("device_rebind_requests").delete().eq("student_id", spare.id);
+    await db.from("student_devices").delete().eq("student_id", spare.id);
+  }
+
   // Leave no pending request behind: the staff queue is a real screen and this run's
   // noise would sit in it.
-  if (rebindRequestId) {
-    await db.from("device_rebind_requests").delete().eq("id", rebindRequestId);
+  const { data: subject } = await db
+    .from("students")
+    .select("id")
+    .eq("roll_number", "21CS002")
+    .maybeSingle();
+
+  if (subject) {
+    await db.from("device_rebind_requests").delete().eq("student_id", subject.id);
   }
   await db.from("login_attempts").delete().eq("outcome", "DEVICE_NOT_BOUND");
 
