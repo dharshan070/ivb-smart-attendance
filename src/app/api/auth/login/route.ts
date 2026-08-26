@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { studentDeviceGate } from "@/lib/auth/device";
 import { detectIdentifierKind, normaliseIdentifier } from "@/lib/auth/identifier";
 import { issueSession, requestFingerprint } from "@/lib/auth/session";
 import { burnDummyComparison, keyedHash, verifySecret } from "@/lib/crypto";
@@ -12,6 +13,9 @@ export const dynamic = "force-dynamic";
 const LoginBody = z.object({
   identifier: z.string().min(1).max(320),
   secret: z.string().min(1).max(200),
+  // Absent for a caller that is not our form. Missing is handled as a refusal, never as a
+  // pass — see studentDeviceGate.
+  device_id: z.string().max(200).optional(),
 });
 
 /**
@@ -31,7 +35,10 @@ type Outcome =
   | "RATE_LIMITED"
   | "SET_SECRET_REQUIRED"
   | "ENROL_2FA_REQUIRED"
-  | "TWO_FACTOR_REQUIRED";
+  | "TWO_FACTOR_REQUIRED"
+  // Recorded so the ledger is not silent about a refusal, and excluded from the lockout by
+  // ivb_login_rate_limited. Migration 34 explains why.
+  | "DEVICE_NOT_BOUND";
 
 async function recordAttempt(identifierHash: string, ipHash: string | null, outcome: Outcome) {
   await serviceClient()
@@ -44,7 +51,7 @@ export const POST = route(async (request: Request) => {
 
   const identifier = normaliseIdentifier(body.identifier);
   const identifierHash = keyedHash(identifier);
-  const { ipHash } = await requestFingerprint();
+  const { ipHash, userAgent } = await requestFingerprint();
   const client = serviceClient();
 
   // ---- Rate limit -------------------------------------------------------
@@ -145,6 +152,29 @@ export const POST = route(async (request: Request) => {
     // lifetime.
     await recordAttempt(identifierHash, ipHash, "INVALID");
     return json(INVALID, { status: 401 });
+  }
+
+  // ---- Device binding ---------------------------------------------------
+  // Students only, and only now: the PIN is verified, so this cannot be used to discover
+  // which roll numbers exist or which of them have a device on file.
+  //
+  // It sits AHEAD of the forced-secret-change branch on purpose. An unrecognised device
+  // must not be able to change a student's PIN — that would let someone holding a leaked
+  // initial PIN lock the real student out of their own account from anywhere.
+  if (principalType === "student") {
+    const refusal = await studentDeviceGate({
+      studentId: principalId,
+      deviceId: body.device_id ?? null,
+      userAgent,
+    });
+
+    if (refusal) {
+      // NOT a failed credential. Recorded, never counted — a student with a new phone
+      // being locked out on top of being blocked would see "Invalid credentials" and go
+      // ask entirely the wrong person for help.
+      await recordAttempt(identifierHash, ipHash, "DEVICE_NOT_BOUND");
+      return json(refusal, { status: 403 });
+    }
   }
 
   // ---- Forced secret change --------------------------------------------

@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
 import { Button, Field, FormError, Icon, Input } from "@/components/ui";
+import { browserDeviceId } from "@/lib/auth/device-id";
 import { secretLabelFor } from "@/lib/auth/identifier";
 
 /**
@@ -34,7 +35,9 @@ export function LoginForm() {
       const response = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ identifier, secret }),
+        // The device id is read at submit time, not at render, so a browser that only
+        // grants storage after a consent prompt still gets a real id here.
+        body: JSON.stringify({ identifier, secret, device_id: browserDeviceId() }),
       });
       const payload = (await response.json()) as { status?: string; landing_route?: string; message?: string };
 
@@ -52,6 +55,16 @@ export function LoginForm() {
           return;
         case "TWO_FACTOR_REQUIRED":
           router.replace("/login/two-factor");
+          return;
+        case "DEVICE_NOT_BOUND":
+        case "DEVICE_UNIDENTIFIED":
+          // The PIN was right; the device was not recognised. Saying so is the whole
+          // point — "Invalid credentials" here would send the student to the office to
+          // have a PIN reset that was never the problem.
+          //
+          // The dedicated screen showing the pending request is not built yet; until it
+          // is, the server's message is shown here in full rather than summarised.
+          setError(payload.message ?? "This device is not recognised. Ask staff to approve it.");
           return;
         default:
           setError(payload.message ?? "Invalid credentials.");

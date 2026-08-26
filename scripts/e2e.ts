@@ -32,6 +32,17 @@ const db = createClient<Database>(
   { auth: { persistSession: false } },
 );
 
+/**
+ * The harness is one device, and stays that device across runs.
+ *
+ * A value that changed per run would bind on the first login and then demand staff
+ * approval on the second, so every re-run would need a hand-cleared table.
+ */
+const E2E_DEVICE_ID = "e2e-fixed-device-8f2c1d40-5b6a-4e79-9c31-2a7d4e6b1f08";
+
+/** The endpoints that expect a device id. Anything else is left exactly as written. */
+const DEVICE_BOUND_PATHS = ["/api/auth/login", "/api/auth/set-secret"];
+
 /* ---------------------------------------------------------------------------
    A tiny browser: one cookie jar per "person"
    --------------------------------------------------------------------------- */
@@ -45,13 +56,20 @@ class Session {
     path: string,
     init: { method?: string; body?: unknown } = {},
   ): Promise<{ status: number; body: Record<string, unknown> }> {
+    // Spread second so a call site that sets device_id deliberately — including one that
+    // sets it to undefined to mean "send nothing" — always wins.
+    const outgoing =
+      init.body && typeof init.body === "object" && DEVICE_BOUND_PATHS.includes(path)
+        ? { device_id: E2E_DEVICE_ID, ...(init.body as Record<string, unknown>) }
+        : init.body;
+
     const response = await fetch(`${BASE}${path}`, {
       method: init.method ?? "GET",
       headers: {
-        ...(init.body ? { "Content-Type": "application/json" } : {}),
+        ...(outgoing ? { "Content-Type": "application/json" } : {}),
         ...(this.cookie ? { Cookie: this.cookie } : {}),
       },
-      body: init.body ? JSON.stringify(init.body) : undefined,
+      body: outgoing ? JSON.stringify(outgoing) : undefined,
       redirect: "manual",
     });
 
@@ -151,6 +169,80 @@ async function main() {
     response.body.status === "INVALID",
     String(response.body.status),
   );
+
+  /* ===== 1b. The device gate ============================================ */
+  section("1b. One student, one device — and a refusal that is not a lockout");
+
+  // The sign-in above bound this harness as 21CS002's device, so the student row is now
+  // the interesting case: same correct PIN, different device.
+  const newPhone = new Session("student-new-phone");
+  response = await newPhone.request("/api/auth/login", {
+    method: "POST",
+    body: { identifier: "21CS002", secret: "4827", device_id: "e2e-some-other-phone" },
+  });
+  check(
+    "the RIGHT PIN on the wrong device is refused, and says so plainly",
+    response.status === 403 && response.body.status === "DEVICE_NOT_BOUND",
+    `HTTP ${response.status} ${String(response.body.status)}`,
+  );
+  check(
+    "the refusal names the reason rather than blaming the credentials",
+    typeof response.body.message === "string" && !/invalid credentials/i.test(String(response.body.message)),
+    String(response.body.message ?? "").slice(0, 60),
+  );
+
+  const rebindRequestId = String(response.body.request_id ?? "");
+
+  // Sending nothing must fail closed, never bind an empty fingerprint that would then
+  // match every other client sending nothing either.
+  const noStorage = new Session("student-no-storage");
+  response = await noStorage.request("/api/auth/login", {
+    method: "POST",
+    body: { identifier: "21CS002", secret: "4827", device_id: undefined },
+  });
+  check(
+    "a client that sends no device id is refused, not quietly bound",
+    response.status === 403 && response.body.status === "DEVICE_UNIDENTIFIED",
+    `HTTP ${response.status} ${String(response.body.status)}`,
+  );
+
+  // THE POINT OF MIGRATION 34. Those refusals must not have spent the student's five
+  // attempts — a new phone plus a lockout reads as "wrong PIN" and sends them to the
+  // office to fix something that was never broken.
+  const stillFine = new Session("student-again");
+  response = await stillFine.request("/api/auth/login", {
+    method: "POST",
+    body: { identifier: "21CS002", secret: "4827" },
+  });
+  check(
+    "those refusals cost the student nothing — the bound device still signs in",
+    response.body.status === "OK",
+    String(response.body.status),
+  );
+
+  // Set-secret issues a full session, so it is a second front door and is gated too.
+  const backDoor = new Session("student-back-door");
+  response = await backDoor.request("/api/auth/set-secret", {
+    method: "POST",
+    body: {
+      identifier: "21CS002",
+      current_secret: "4827",
+      new_secret: "5193",
+      device_id: "e2e-some-other-phone",
+    },
+  });
+  check(
+    "set-secret cannot be used to walk around the gate",
+    response.status === 403 && response.body.status === "DEVICE_NOT_BOUND",
+    `HTTP ${response.status} ${String(response.body.status)}`,
+  );
+
+  // Leave no pending request behind: the staff queue is a real screen and this run's
+  // noise would sit in it.
+  if (rebindRequestId) {
+    await db.from("device_rebind_requests").delete().eq("id", rebindRequestId);
+  }
+  await db.from("login_attempts").delete().eq("outcome", "DEVICE_NOT_BOUND");
 
   /* ===== 2. Failures are indistinguishable ============================== */
   section("2. Every failure looks and reads the same");

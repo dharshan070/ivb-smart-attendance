@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState, type FormEvent } from "react";
 
 import { Button, Field, FormError, Input } from "@/components/ui";
+import { browserDeviceId } from "@/lib/auth/device-id";
 import { detectIdentifierKind } from "@/lib/auth/identifier";
 import { validatePassword, validatePin, FACULTY_PASSWORD_MIN } from "@/lib/auth/policy";
 
@@ -51,6 +52,7 @@ export function SetSecretForm() {
           identifier,
           current_secret: currentSecret,
           new_secret: newSecret,
+          device_id: browserDeviceId(),
         }),
       });
       const payload = (await response.json()) as { status?: string; landing_route?: string; message?: string };
@@ -65,6 +67,10 @@ export function SetSecretForm() {
           return;
         case "TWO_FACTOR_REQUIRED":
           router.replace("/login/two-factor");
+          return;
+        case "DEVICE_NOT_BOUND":
+        case "DEVICE_UNIDENTIFIED":
+          setError(payload.message ?? "This device is not recognised. Ask staff to approve it.");
           return;
         default:
           setError(payload.message ?? "Invalid credentials.");

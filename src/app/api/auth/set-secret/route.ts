@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { studentDeviceGate } from "@/lib/auth/device";
 import { detectIdentifierKind, normaliseIdentifier } from "@/lib/auth/identifier";
 import { minimumPasswordLength, validatePassword, validatePin } from "@/lib/auth/policy";
 import { issueSession, requestFingerprint } from "@/lib/auth/session";
@@ -14,6 +15,7 @@ const SetSecretBody = z.object({
   identifier: z.string().min(1).max(320),
   current_secret: z.string().min(1).max(200),
   new_secret: z.string().min(1).max(200),
+  device_id: z.string().max(200).optional(),
 });
 
 const INVALID = { status: "INVALID" as const, message: "Invalid credentials." };
@@ -30,7 +32,7 @@ export const POST = route(async (request: Request) => {
 
   const identifier = normaliseIdentifier(body.identifier);
   const identifierHash = keyedHash(identifier);
-  const { ipHash } = await requestFingerprint();
+  const { ipHash, userAgent } = await requestFingerprint();
   const client = serviceClient();
 
   const limited = await rpc(client, "ivb_login_rate_limited", {
@@ -94,6 +96,25 @@ export const POST = route(async (request: Request) => {
       .from("login_attempts")
       .insert({ identifier_hash: identifierHash, ip_hash: ipHash, outcome: "INVALID" });
     return json(INVALID, { status: 401 });
+  }
+
+  // ---- Device binding ---------------------------------------------------
+  // This endpoint issues a FULL session and never required must_reset to be true, so a
+  // student blocked at /login could otherwise walk around the gate by coming here and
+  // "changing" their PIN. The same check, in the same place in the order, closes that.
+  if (principalType === "student") {
+    const refusal = await studentDeviceGate({
+      studentId: principalId,
+      deviceId: body.device_id ?? null,
+      userAgent,
+    });
+
+    if (refusal) {
+      await client
+        .from("login_attempts")
+        .insert({ identifier_hash: identifierHash, ip_hash: ipHash, outcome: "DEVICE_NOT_BOUND" });
+      return json(refusal, { status: 403 });
+    }
   }
 
   // ---- Policy -----------------------------------------------------------

@@ -201,6 +201,28 @@ describe("rate limits", () => {
   });
 });
 
+describe("device binding", () => {
+  it("one student, one device — binding, refusal, approval and its limits", async () => {
+    const results = await runSuite("ivb_test_device_binding");
+    expect(results.length).toBeGreaterThan(0);
+
+    const failures = results.filter((row) => row.verdict !== "PASS");
+    expect(
+      failures.map((row) => `${row.name}\n    expected ${row.expected}\n    actual   ${row.actual}`).join("\n"),
+    ).toBe("");
+  });
+
+  it("a device refusal is written down, and costs the student nothing", async () => {
+    const results = await runSuite("ivb_test_device_login_gate");
+    expect(results.length).toBeGreaterThan(0);
+
+    const failures = results.filter((row) => row.verdict !== "PASS");
+    expect(
+      failures.map((row) => `${row.name}\n    expected ${row.expected}\n    actual   ${row.actual}`).join("\n"),
+    ).toBe("");
+  });
+});
+
 describe("the invariants the database itself enforces", () => {
   it("interval duration is not a stored column — it can never drift from the timestamps", async () => {
     const { data, error } = await db.rpc("ivb_column_names" as never, { p_table: "attendance_intervals" } as never);

@@ -7,17 +7,20 @@ rediscovering what is already decided.
 
 ---
 
-## Start here — the first three things to do
+## Start here
 
-1. **Regenerate the TypeScript types.** Migrations 28–33 added `student_devices`,
-   `device_rebind_requests`, `app_settings`, `face_verification_checks.metadata` and two
-   columns on `app_sessions`. `src/lib/database.types.ts` predates all of it. Use the
-   Supabase MCP `generate_typescript_types` and write the whole file.
-2. **Commit.** The repo has exactly ONE commit — the `create-next-app` scaffold. Everything
-   since exists only in the working tree. Branch off `master` first.
-3. **Then task 1 below** — wiring the device check into the login route.
+Done on 2026-08-26, so do not redo them:
 
-Migrations are already dumped: all 33 are in `supabase/migrations/`, verified present.
+- **Types regenerated** — `src/lib/database.types.ts` now knows `student_devices`,
+  `device_rebind_requests`, `app_settings` and the rest.
+- **Committed.** `ca8d31f` imports the whole project onto `master`. It is no longer true
+  that the work exists only in a working tree.
+- **Migrations dumped.** All **35** are in `supabase/migrations/`. The earlier note in this
+  file claiming 33 were "verified present" was wrong: 28–33 existed only inside Supabase
+  and were dumped after the fact.
+- **Task 1 — the login gate — is wired and tested.** See below.
+
+The next thing to do is task 1 in the list below (the student screen).
 
 ⚠️ **Only run ONE agent session against this folder.** Two sessions collided on
 2026-08-26 and corrupted `.env.local` — a comment lost its `#` and the Face++ keys were
@@ -62,27 +65,32 @@ The full original spec is `ivb-smart-attendance.prompt.json`.
 - Face++ adapter (`src/lib/verification/face/facepp.ts`) — enrol, verify, deleteTemplate,
   FaceSet registration, retry-on-throttle, two-frame liveness challenge
 - `ivb_face_calibration` view, for turning the guessed threshold of 80 into a real one
+- **The login gate is wired.** `ivb_check_student_device` runs in both `/api/auth/login`
+  and `/api/auth/set-secret`, for students only, after the PIN is verified. See
+  `src/lib/auth/device.ts` (server) and `src/lib/auth/device-id.ts` (browser).
+  Migration 34 makes `DEVICE_NOT_BOUND` a recordable outcome that the lockout ignores —
+  `select * from ivb_test_device_login_gate()`, plus 5 e2e checks
 
 **Not done — the next tasks, roughly in order:**
 
-1. **Wire `ivb_check_student_device` into `src/app/api/auth/login/route.ts`.**
-   Compute a device fingerprint server-side from stable request signals plus a
-   `localStorage` random id, then `keyedHash` it (same discipline as
-   `login_attempts.identifier_hash`). Return `DEVICE_NOT_BOUND` as a distinct status.
-   **Do not increment `failed_attempts` for it** — a student with a new phone must not be
-   locked out on top of being blocked, and the lockout would hide the real cause.
-2. **Student screen** for "your device is not recognised — ask staff", showing the pending
-   request.
-3. **Staff approval queue** — `ivb_list_rebind_requests` / `ivb_decide_rebind` exist and are
-   tested; this is UI plus two routes, gated on `APPROVE_DEVICE_REBIND`.
-4. **Admin settings screen** — `ivb_list_settings` / `ivb_set_setting` exist. This is the
+1. **Student screen** for "your device is not recognised — ask staff", showing the pending
+   request. Right now the login form shows the server's message inline and nothing more;
+   the two statuses to branch on are `DEVICE_NOT_BOUND` (with `kind` and `request_id`)
+   and `DEVICE_UNIDENTIFIED` (the browser refused to store an id).
+2. **Staff approval queue** — `ivb_list_rebind_requests` / `ivb_decide_rebind` exist and are
+   tested; this is UI plus two routes, gated on `APPROVE_DEVICE_REBIND`. Show the
+   requested user-agent: staff are approving a device with the student in front of them,
+   and `ivb_check_student_device` overwrites a pending request's fingerprint on every
+   attempt, so whoever asked most recently is who gets approved.
+3. **Admin settings screen** — `ivb_list_settings` / `ivb_set_setting` exist. This is the
    on/off switch the user explicitly asked for.
-5. **Camera capture** — `getUserMedia`, two frames ~1.5s apart for the liveness challenge.
+4. **Camera capture** — `getUserMedia`, two frames ~1.5s apart for the liveness challenge.
    Downscale to 720px long edge, JPEG 0.85. Keep `<input type="file" capture="user">` as a
    fallback. IVB is on its own domain so the camera genuinely works here.
-6. **Mobile-only enforcement** — setting exists (`student_mobile_only`), nothing reads it yet.
-7. **The acceptance tests** in §11 of `IVBPHASE7FACEPROMPT.md`, especially **"punch-in with a
-   different person's face fails"**. A system that only proves it says yes proves nothing.
+5. **Mobile-only enforcement** — setting exists (`student_mobile_only`), nothing reads it yet.
+6. **The acceptance tests**, especially **"punch-in with a different person's face fails"**.
+   A system that only proves it says yes proves nothing. ⚠️ These were specified in §11 of
+   `IVBPHASE7FACEPROMPT.md`, **which is not in this repo** — see "Missing" below.
 
 ---
 
@@ -94,10 +102,21 @@ The full original spec is `ivb-smart-attendance.prompt.json`.
 | **⚠️ Face++ stores biometrics on Megvii's servers in China** | `face_templates.embedding` holds a *pointer*, not an embedding. Under India's DPDP Act this is a legal question the college must answer before real students use it. **Flagged repeatedly; still unanswered** |
 | Match threshold **80** | A guess, labelled as one. Calibrate via `ivb_face_calibration` after a few hundred real checks |
 | Liveness is a **two-frame challenge** | Defeats a printed photo, **not** a video replay. Face++ silent liveness is a paid SDK. Never describe it as certified |
-| RLS: on, **zero policies**, everywhere | No Supabase Auth means no `auth.uid()` for a policy to match. Deny-all is stronger. The 14 INFO advisories are intended |
+| RLS: on, **zero policies**, everywhere | No Supabase Auth means no `auth.uid()` for a policy to match. Deny-all is stronger. The 19 INFO advisories are intended |
 | Attendance writes live in **PL/pgSQL**, never TypeScript | `ivb_punch_in`, `ivb_heartbeat`, `ivb_punch_out`. One transaction each, so `now()` is Postgres's clock and concurrent punch-ins collide on a unique index |
 | Sweeper runs via **pg_cron**, not Vercel cron | Adding a Vercel cron would double it up |
 | Database is **shared with campusforge** | Never touch its tables (`profiles`, `skills`, `events`, `teams`…) or its functions (`is_faculty`, `shares_team_with`…). Its advisor warnings are not ours |
+
+### Missing from the repo
+
+Two files that other documents point at do not exist here. They were almost certainly chat
+attachments and did not survive the session:
+
+- `IVBPHASE7FACEPROMPT.md` — §11 held the Phase 7 acceptance tests
+- `ivb-smart-attendance.prompt.json` — CLAUDE.md calls this "the full specification"
+
+Nothing depends on them at runtime, but task 6 above cannot be checked off against a
+document nobody can read. Either dig them out or write the acceptance tests fresh.
 
 ### Still owed by the human
 
@@ -131,6 +150,20 @@ The full original spec is `ivb-smart-attendance.prompt.json`.
   `last_heartbeat_at` instead. Every test harness here does this.
 - **The e2e script trips its own rate limiter.** It clears its login noise at the start; if
   you add failing-login tests, keep that.
+- **`create or replace function` does not replace a function whose ARGUMENT LIST you
+  changed** — it defines a second one. Migration 33 added `p_metadata` to
+  `ivb_record_face_check` believing it was replacing it, and left two overloads that both
+  answered a nine-argument call: `function ... is not unique`. Migration 35 drops the old
+  one. After any signature change, check:
+  `select proname, count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname='public' and proname like 'ivb_%' group by 1 having count(*) > 1;`
+- **Applying a migration through the MCP does not put it in the repo.** Run
+  `npm run migrations:dump` and regenerate types, every time. Migrations 28–33 sat only
+  inside Supabase for a day; `supabase/migrations/` and `database.types.ts` both knew
+  nothing about `student_devices`.
+- **`npm run seed` clears every student's device binding** (dev only, and it deletes rather
+  than retires — the opposite of what production does). Without that, the demo accounts
+  meet the next person with "ask staff to approve this device".
 - **`vercel env add` hides what you paste.** A failed paste stores an empty value silently.
   Always verify with `vercel env pull` afterwards.
 
@@ -140,9 +173,9 @@ The full original spec is `ivb-smart-attendance.prompt.json`.
 
 ```bash
 npm run check:key      # is the database key valid?
-npm run test           # ~114 assertions across the SQL suites
+npm run test           # 27 vitest cases over the SQL suites
 npm run build && npm run check:bundle
-npm run e2e            # 29 checks against localhost
+npm run e2e            # 34 checks against localhost
 IVB_E2E_BASE_URL=https://ivb-smart-attendance.vercel.app npm run e2e
 ```
 
@@ -155,6 +188,7 @@ select * from ivb_test_faculty_control();       -- ownership, stopping early
 select * from ivb_test_network_verification();  -- campus CIDR
 select * from ivb_test_rate_limits();           -- lockout + heartbeat throttle
 select * from ivb_test_device_binding();        -- Phase 7 so far
+select * from ivb_test_device_login_gate();     -- a refusal is recorded, never counted
 ```
 
 ---

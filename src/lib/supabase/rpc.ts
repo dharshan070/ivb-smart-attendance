@@ -55,6 +55,23 @@ export type ResolvedSession =
       profile: ResolvedProfileFaculty;
     };
 
+/**
+ * What ivb_check_student_device decided.
+ *
+ * BLOCKED means no usable fingerprint reached the function, so nothing was bound — it
+ * fails closed rather than binding an empty string, which would afterwards "match" every
+ * other client that also sent nothing.
+ */
+export type DeviceDecision =
+  | { decision: "ALLOW"; bound?: boolean }
+  | { decision: "BLOCKED"; error: "NO_DEVICE_FINGERPRINT" }
+  | {
+      decision: "REBIND_REQUIRED";
+      kind: "DEVICE_CHANGE" | "RELOGIN";
+      request_id: string;
+      policy: string;
+    };
+
 export interface CapabilityChangeResult {
   ok: boolean;
   changed?: boolean;
@@ -124,6 +141,14 @@ interface RpcMap extends AdminRpcMap {
   ivb_login_rate_limited: {
     args: { p_identifier_hash: string; p_ip_hash: string | null };
     returns: boolean;
+  };
+  ivb_check_student_device: {
+    args: {
+      p_student_id: string;
+      p_fingerprint: string | null;
+      p_user_agent: string | null;
+    };
+    returns: DeviceDecision;
   };
   ivb_set_capability: {
     args: {

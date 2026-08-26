@@ -1481,6 +1481,15 @@ export type Database = {
           verdict: string
         }[]
       }
+      ivb_test_device_login_gate: {
+        Args: never
+        Returns: {
+          actual: string
+          expected: string
+          name: string
+          verdict: string
+        }[]
+      }
       ivb_test_face_wiring: {
         Args: never
         Returns: {

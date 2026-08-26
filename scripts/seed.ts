@@ -144,8 +144,19 @@ async function main() {
       },
       { onConflict: "principal_type,principal_id" },
     );
+
+    // A seeded student signs in fresh, from whatever browser the demo is being run in.
+    // Leaving an earlier run's device bound would meet the next person with "ask staff to
+    // approve this device" and no staff member around to do it.
+    //
+    // Only ever here, in the dev-only seed: in production a binding is retired through the
+    // approval flow, which keeps the history. This throws it away, which is precisely why
+    // it must never run against real data.
+    await db.from("device_rebind_requests").delete().eq("student_id", data.id);
+    await db.from("student_devices").delete().eq("student_id", data.id);
   }
   console.log(`  students 21CS001-21CS0${STUDENT_NAMES.length}  PIN ${STUDENT_PIN}  (21CS001 must change it on first login)`);
+  console.log("  device bindings cleared — every seeded student signs in as if on a new phone");
 
   /* ---- One delegated capability, so the grant path is exercised --------- */
   const { data: grantResult, error: grantError } = await db.rpc("ivb_set_capability" as never, {
