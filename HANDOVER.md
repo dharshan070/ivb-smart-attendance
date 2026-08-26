@@ -22,11 +22,12 @@ Done on 2026-08-26, so do not redo them:
 - **Task 2 — the student "device not recognised" screen — is built and tested.** See below.
 - **Task 3 — the staff device-change queue — is built and tested.** See below.
 - **Task 4 — the admin settings screen — is built and tested.** See below.
+- **Task 5 — camera capture — is built.** See below, including what is NOT yet verified.
 - **The admin 2FA "invalid OTP" report is diagnosed and fixed.** See *Two-factor
   authentication* below — the TOTP maths was never wrong, and `npm run e2e` was the thing
   breaking authenticators.
 
-The next thing to do is task 1 in the list below (camera capture).
+The next thing to do is task 1 in the list below (wiring the camera into punch-in).
 
 ⚠️ **Only run ONE agent session against this folder.** Two sessions collided on
 2026-08-26 and corrupted `.env.local` — a comment lost its `#` and the Face++ keys were
@@ -119,12 +120,32 @@ The full original spec is `ivb-smart-attendance.prompt.json`.
   `implemented` flag — **flip it in the same change that makes something read the value,
   not before.** An unknown key is a separate answer (`404 NO_SUCH_SETTING`), because "there
   is no such setting" and "that one does nothing yet" send an admin to different places
+- **Camera capture.** `src/components/face/CameraCapture.tsx`, wired into face registration
+  on `/student/profile`. Two frames about 1.5s apart with a "turn your head slightly"
+  prompt between them — that prompt IS the liveness story, because two identical frames are
+  a photograph held up to the lens. Downscaled to 720px on the long edge, JPEG 0.85, posted
+  as data URLs to `/api/face/register` and dropped.
+
+  `<input type="file" capture="user">` is kept as a fallback and is **labelled honestly**:
+  one still, so it cannot support the two-frame challenge, and `liveness: false` travels
+  with it. Consent gates the camera itself, not just the storage.
+
+  `stopCamera()` runs on success, on failure, on unmount, and before the upload rather than
+  after — a component that leaves a track live leaves a light on someone's phone.
+
+  ⚠️ **Not yet verified in a browser.** Reaching this UI needs `IVB_FACE_PROVIDER` set, and
+  setting it is the decision blocked on the DPDP question. What IS verified: it typechecks,
+  lints, builds, the provider-`none` path still renders the disabled "not available" notice
+  (checked in a real browser), and `fitWithin` — the geometry that fails silently — has 7
+  unit tests. **Someone with a camera and a connected provider still needs to point it at a
+  face.**
 
 **Not done — the next tasks, roughly in order:**
 
-1. **Camera capture** — `getUserMedia`, two frames ~1.5s apart for the liveness challenge.
-   Downscale to 720px long edge, JPEG 0.85. Keep `<input type="file" capture="user">` as a
-   fallback. IVB is on its own domain so the camera genuinely works here.
+1. **Wire the camera into punch-in.** `CameraCapture` exists and registration uses it;
+   `LiveSession` still has no capture step, so a lecture with
+   `require_face_verification` cannot actually be joined. `POST /api/face/check` takes
+   `{ lecture_id, occasion, images }` and the component already returns exactly that shape.
 2. **Mobile-only enforcement** — the setting and its screen row exist; nothing reads the
    value yet. When you build the check, set `implemented: true` in
    `src/lib/auth/settings.ts` in the same change — that is what turns the disabled row into
@@ -284,7 +305,7 @@ document nobody can read. Either dig them out or write the acceptance tests fres
 
 ```bash
 npm run check:key      # is the database key valid?
-npm run test           # 46 vitest cases: SQL suites, the notice parser, the TOTP maths
+npm run test           # 53 vitest cases: SQL suites, notice parser, TOTP, capture geometry
 npm run build && npm run check:bundle
 npm run e2e            # 86 checks against localhost
 IVB_E2E_BASE_URL=https://ivb-smart-attendance.vercel.app npm run e2e

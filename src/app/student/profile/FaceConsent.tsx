@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { CameraCapture, type CapturedFrames } from "@/components/face/CameraCapture";
 import { Button, Card, CardBody, CardHeader, Data, Icon, cx } from "@/components/ui";
 import { formatTimestamp } from "@/lib/time";
 
@@ -30,6 +31,44 @@ export function FaceConsent({ initial }: { initial: FaceConsentState }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [confirmingWithdraw, setConfirmingWithdraw] = useState(false);
+  const [registering, setRegistering] = useState(false);
+  const [registerError, setRegisterError] = useState<string | null>(null);
+  const [showCamera, setShowCamera] = useState(false);
+
+  /**
+   * Send the frames and forget them.
+   *
+   * They exist as two strings in this function's scope and nowhere else — no state, no
+   * ref, no storage — so the only copy that outlives the request is the template the
+   * server derives, which is not a photograph.
+   */
+  async function register(frames: CapturedFrames) {
+    setRegistering(true);
+    setRegisterError(null);
+    setMessage(null);
+
+    try {
+      const response = await fetch("/api/face/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ images: frames.images }),
+      });
+      const body = (await response.json()) as { message?: string; model_version?: string };
+
+      if (!response.ok) {
+        setRegisterError(body.message ?? "That did not work. Try again.");
+        return;
+      }
+
+      setState((current) => ({ ...current, has_template: true }));
+      setShowCamera(false);
+      setMessage("Your face is registered.");
+    } catch {
+      setRegisterError("Could not reach the server.");
+    } finally {
+      setRegistering(false);
+    }
+  }
 
   async function setConsent(granted: boolean) {
     setBusy(true);
@@ -162,17 +201,50 @@ export function FaceConsent({ initial }: { initial: FaceConsentState }) {
                 </span>
               </div>
             </div>
-          ) : state.has_template ? (
+          ) : !state.granted ? (
+            /* Consent gates the camera, not just the storage. Turning a lens on a student
+               who has not agreed is the thing consent exists to prevent. */
             <p className="flex items-start gap-sm text-body-md text-on-surface-variant">
-              <Icon name="check_circle" size={16} className="mt-0.5 shrink-0 text-primary" />
-              Your face is registered. Re-register from here if it stops recognising you.
+              <Icon name="lock" size={16} className="mt-0.5 shrink-0 text-outline" />
+              Consent first, and registration opens up here.
             </p>
           ) : (
-            <p className="flex items-start gap-sm text-body-md text-status-paused">
-              <Icon name="info" size={16} className="mt-0.5 shrink-0" />
-              Your face is not registered yet. Lectures that require a face check will not count
-              your time until it is.
-            </p>
+            <div className="flex flex-col gap-md">
+              {state.has_template ? (
+                <p className="flex items-start gap-sm text-body-md text-on-surface-variant">
+                  <Icon name="check_circle" size={16} className="mt-0.5 shrink-0 text-primary" />
+                  Your face is registered. Register again from here if it stops recognising you —
+                  the previous one is taken out of use, not overwritten.
+                </p>
+              ) : (
+                <p className="flex items-start gap-sm text-body-md text-status-paused">
+                  <Icon name="info" size={16} className="mt-0.5 shrink-0" />
+                  Your face is not registered yet. Lectures that require a face check will not
+                  count your time until it is.
+                </p>
+              )}
+
+              {registerError && (
+                <p role="alert" className="flex items-start gap-sm text-body-md text-error">
+                  <Icon name="error" size={16} className="mt-0.5 shrink-0" />
+                  {registerError}
+                </p>
+              )}
+
+              {showCamera ? (
+                <CameraCapture
+                  actionLabel={state.has_template ? "Register again" : "Register my face"}
+                  busy={registering}
+                  onCapture={register}
+                  helpText="Two photos, about a second and a half apart. Look straight at the camera for the first, then turn your head a little for the second — a pair of identical pictures is what a photograph held up to the lens looks like."
+                />
+              ) : (
+                <Button variant={state.has_template ? "ghost" : "primary"} onClick={() => setShowCamera(true)}>
+                  <Icon name="photo_camera" size={16} />
+                  {state.has_template ? "Register again" : "Register my face"}
+                </Button>
+              )}
+            </div>
           )}
         </div>
       </CardBody>
