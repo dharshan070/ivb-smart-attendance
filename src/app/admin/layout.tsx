@@ -24,6 +24,10 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
       icon: screen.icon,
       built: screen.built,
     })),
+    // Not in ADMIN_SCREENS on purpose: that list is the set an admin can DELEGATE, and
+    // these switches change the rules for every student at once. They stay with the base
+    // role, so they never appear in a teacher's "Admin tools" group.
+    { href: "/admin/settings", label: "Settings", icon: "settings" },
   ];
 
   return (

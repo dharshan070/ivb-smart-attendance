@@ -21,11 +21,12 @@ Done on 2026-08-26, so do not redo them:
 - **Task 1 — the login gate — is wired and tested.** See below.
 - **Task 2 — the student "device not recognised" screen — is built and tested.** See below.
 - **Task 3 — the staff device-change queue — is built and tested.** See below.
+- **Task 4 — the admin settings screen — is built and tested.** See below.
 - **The admin 2FA "invalid OTP" report is diagnosed and fixed.** See *Two-factor
   authentication* below — the TOTP maths was never wrong, and `npm run e2e` was the thing
   breaking authenticators.
 
-The next thing to do is task 1 in the list below (the admin settings screen).
+The next thing to do is task 1 in the list below (camera capture).
 
 ⚠️ **Only run ONE agent session against this folder.** Two sessions collided on
 2026-08-26 and corrupted `.env.local` — a comment lost its `#` and the Face++ keys were
@@ -102,16 +103,33 @@ The full original spec is `ivb-smart-attendance.prompt.json`.
   you. **The fingerprint is never rendered or returned**: it is a keyed hash, it would mean
   nothing to a human, and showing it would put the value to replay on a screen in a public
   office
+- **The settings screen.** `/admin/settings` plus `GET`/`PATCH /api/admin/settings`.
+  **Administrator only, deliberately not a delegable capability** — the device queue is what
+  you hand to the office; this decides how much work that queue gets, for every student at
+  once.
+
+  `student_relogin_policy` is live: choosing an option changes `ivb_check_student_device`
+  on the very next sign-in, with no deploy and nobody signed out. The screen states the cost
+  of each choice and says outright that **stricter is not safer** — what shows an account is
+  not being lent out is the device, which all three options already pin.
+
+  `student_mobile_only` renders as a **disabled `NotEnabledControl`**, and `PATCH` refuses
+  it with `NOT_ENABLED`. Nothing reads that row, so a working toggle would be a fake
+  feature in the exact sense rule 9 forbids. `src/lib/auth/settings.ts` holds the
+  `implemented` flag — **flip it in the same change that makes something read the value,
+  not before.** An unknown key is a separate answer (`404 NO_SUCH_SETTING`), because "there
+  is no such setting" and "that one does nothing yet" send an admin to different places
 
 **Not done — the next tasks, roughly in order:**
 
-1. **Admin settings screen** — `ivb_list_settings` / `ivb_set_setting` exist. This is the
-   on/off switch the user explicitly asked for.
-2. **Camera capture** — `getUserMedia`, two frames ~1.5s apart for the liveness challenge.
+1. **Camera capture** — `getUserMedia`, two frames ~1.5s apart for the liveness challenge.
    Downscale to 720px long edge, JPEG 0.85. Keep `<input type="file" capture="user">` as a
    fallback. IVB is on its own domain so the camera genuinely works here.
-3. **Mobile-only enforcement** — setting exists (`student_mobile_only`), nothing reads it yet.
-4. **The acceptance tests**, especially **"punch-in with a different person's face fails"**.
+2. **Mobile-only enforcement** — the setting and its screen row exist; nothing reads the
+   value yet. When you build the check, set `implemented: true` in
+   `src/lib/auth/settings.ts` in the same change — that is what turns the disabled row into
+   a real control and lets `PATCH` write it.
+3. **The acceptance tests**, especially **"punch-in with a different person's face fails"**.
    A system that only proves it says yes proves nothing. ⚠️ These were specified in §11 of
    `IVBPHASE7FACEPROMPT.md`, **which is not in this repo** — see "Missing" below.
 
@@ -241,6 +259,9 @@ document nobody can read. Either dig them out or write the acceptance tests fres
 - **`npm run seed` clears every student's device binding** (dev only, and it deletes rather
   than retires — the opposite of what production does). Without that, the demo accounts
   meet the next person with "ask staff to approve this device".
+- **`next build` fails with `EPERM ... unlink '.next/server/app/...'`** when a dev server
+  has been running, because the folder sits in OneDrive and stays locked after the process
+  goes. `rm -rf .next` and build again. Stop the preview server before building.
 - **`restoreAdmin2fa` is faithful, which cuts both ways.** It puts back exactly what was
   there when the run started. If the admin row is ever left holding a secret from an old
   harness run, every later run restores that same useless secret and the account stays
@@ -265,7 +286,7 @@ document nobody can read. Either dig them out or write the acceptance tests fres
 npm run check:key      # is the database key valid?
 npm run test           # 46 vitest cases: SQL suites, the notice parser, the TOTP maths
 npm run build && npm run check:bundle
-npm run e2e            # 71 checks against localhost
+npm run e2e            # 86 checks against localhost
 IVB_E2E_BASE_URL=https://ivb-smart-attendance.vercel.app npm run e2e
 ```
 

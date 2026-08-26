@@ -249,6 +249,18 @@ interface RpcMap extends AdminRpcMap {
     args: { p_ip: string };
     returns: { configured: boolean; on_campus: boolean; matched: string | null };
   };
+  ivb_list_settings: {
+    args: { p_actor_id: string };
+    returns: { ok: boolean; error?: string; message?: string; settings?: AppSetting[] };
+  };
+  ivb_set_setting: {
+    args: { p_actor_id: string; p_key: string; p_value: unknown };
+    returns: { ok: boolean; error?: string; message?: string };
+  };
+  ivb_get_setting: {
+    args: { p_key: string };
+    returns: unknown;
+  };
   ivb_may_approve_rebind: {
     args: { p_actor_id: string };
     returns: boolean;
@@ -530,6 +542,20 @@ export interface RebindRequest {
   decision_note: string | null;
   /** Retired devices on this account. Repeated moves are the thing worth looking at. */
   previous_devices: number;
+}
+
+/**
+ * One operational switch. `value` is jsonb, so its shape depends on the key — a string for
+ * the re-login policy, a boolean for the mobile-only flag.
+ */
+export interface AppSetting {
+  key: string;
+  value: unknown;
+  label: string;
+  description: string;
+  updated_at: string;
+  /** The administrator's name, or null when it is still the seeded default. */
+  updated_by: string | null;
 }
 
 export interface AllowedNetwork {

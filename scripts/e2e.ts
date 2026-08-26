@@ -990,6 +990,149 @@ async function main() {
     }
   }
 
+  /* ===== 5c. Operational settings ======================================== */
+  if (adminReachedIt) {
+    section("5c. Settings an admin can change without a deploy");
+
+    // Whatever the policy is now, put it back at the end: it drives the device gate for
+    // every student, and section 6 signs one in.
+    const original = String((await db.rpc("ivb_get_setting" as never, { p_key: "student_relogin_policy" } as never)).data ?? "DEVICE_CHANGE_ONLY");
+
+    try {
+      let settings = await teacher.request("/api/admin/settings");
+      check(
+        "a teacher cannot read the settings, capabilities or not",
+        settings.status === 403,
+        `HTTP ${settings.status}`,
+      );
+
+      settings = await teacher.request("/api/admin/settings", {
+        method: "PATCH",
+        body: { key: "student_relogin_policy", value: "ANY_RELOGIN" },
+      });
+      check(
+        "  ...and certainly cannot change them",
+        settings.status === 403,
+        `HTTP ${settings.status}`,
+      );
+
+      settings = await admin.request("/api/admin/settings");
+      const rows = (settings.body.settings as Array<Record<string, unknown>>) ?? [];
+      check(
+        "the admin sees both switches, with their labels and descriptions",
+        settings.status === 200 &&
+          rows.some((row) => row.key === "student_relogin_policy") &&
+          rows.some((row) => row.key === "student_mobile_only"),
+        rows.map((row) => String(row.key)).join(", "),
+      );
+
+      // ---- the live one changes, and takes effect immediately ------------
+      let update = await admin.request("/api/admin/settings", {
+        method: "PATCH",
+        body: { key: "student_relogin_policy", value: "ANY_RELOGIN" },
+      });
+      check(
+        "the re-login policy can be changed without a deploy",
+        update.status === 200,
+        `HTTP ${update.status}`,
+      );
+
+      const applied = String((await db.rpc("ivb_get_setting" as never, { p_key: "student_relogin_policy" } as never)).data ?? "");
+      check(
+        "  ...and the database is what actually holds it",
+        applied === "ANY_RELOGIN",
+        applied,
+      );
+
+      const { count: auditRows } = await db
+        .from("audit_logs")
+        .select("id", { count: "exact", head: true })
+        .eq("action", "SETTING_CHANGED");
+      check(
+        "  ...and the change is written to the audit log, not just applied",
+        (auditRows ?? 0) > 0,
+        `${auditRows ?? 0} SETTING_CHANGED row(s)`,
+      );
+
+      // ---- and the guards -------------------------------------------------
+      update = await admin.request("/api/admin/settings", {
+        method: "PATCH",
+        body: { key: "student_relogin_policy", value: "WHATEVER_I_LIKE" },
+      });
+      check(
+        "an unknown policy value is refused",
+        update.status === 400 && update.body.error === "BAD_VALUE",
+        `HTTP ${update.status} ${String(update.body.error)}`,
+      );
+
+      // Rule 9: a switch nothing reads must not pretend to work.
+      update = await admin.request("/api/admin/settings", {
+        method: "PATCH",
+        body: { key: "student_mobile_only", value: true },
+      });
+      check(
+        "a setting nothing enforces yet is refused rather than silently stored",
+        update.status === 400 && update.body.error === "NOT_ENABLED",
+        `HTTP ${update.status} ${String(update.body.error)}`,
+      );
+
+      const stillFalse = (await db.rpc("ivb_get_setting" as never, { p_key: "student_mobile_only" } as never)).data;
+      check(
+        "  ...and the database was genuinely left alone",
+        stillFalse === false,
+        String(stillFalse),
+      );
+
+      update = await admin.request("/api/admin/settings", {
+        method: "PATCH",
+        body: { key: "no_such_setting", value: 1 },
+      });
+      check(
+        "an unknown key is a 404, not the same answer as 'not wired up yet'",
+        update.status === 404 && update.body.error === "NO_SUCH_SETTING",
+        `HTTP ${update.status} ${String(update.body.error)}`,
+      );
+
+      // ---- the screen -----------------------------------------------------
+      let screen = await admin.request("/admin/settings");
+      check(
+        "/admin/settings renders all three policy choices with their real costs",
+        screen.status === 200 &&
+          /only a new device/i.test(screen.text) &&
+          /once a day/i.test(screen.text) &&
+          /every sign-in after the first/i.test(screen.text),
+        `HTTP ${screen.status}`,
+      );
+      check(
+        "  ...and says plainly that stricter is not safer",
+        /stricter is not safer/i.test(screen.text),
+        "the honest warning is on the page",
+      );
+      check(
+        "  ...and shows the unenforced switch as Not enabled, never as a working toggle",
+        /not enabled/i.test(screen.text) && /nothing reads this yet/i.test(screen.text),
+        "rule 9 respected on screen",
+      );
+
+      screen = await teacher.request("/admin/settings");
+      check(
+        "  ...and a teacher gets no settings markup at all",
+        screen.status === 307 || screen.status === 302,
+        `HTTP ${screen.status}`,
+      );
+    } finally {
+      // Never leave a stricter policy behind: it would turn every later sign-in in this
+      // run, and every real one afterwards, into a staff queue.
+      await admin.request("/api/admin/settings", {
+        method: "PATCH",
+        body: { key: "student_relogin_policy", value: original },
+      });
+
+      const restored = String((await db.rpc("ivb_get_setting" as never, { p_key: "student_relogin_policy" } as never)).data ?? "");
+      check("the policy is put back the way it was found", restored === original, restored);
+    }
+  }
+
   /* ===== 6. A full attendance session ==================================== */
   section("6. Punch in, beat, lose verification, lunch, punch out");
 
