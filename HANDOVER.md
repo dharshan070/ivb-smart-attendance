@@ -23,11 +23,12 @@ Done on 2026-08-26, so do not redo them:
 - **Task 3 — the staff device-change queue — is built and tested.** See below.
 - **Task 4 — the admin settings screen — is built and tested.** See below.
 - **Task 5 — camera capture — is built.** See below, including what is NOT yet verified.
+- **Task 6 — the camera wired into punch-in, resume and punch-out.** See below.
 - **The admin 2FA "invalid OTP" report is diagnosed and fixed.** See *Two-factor
   authentication* below — the TOTP maths was never wrong, and `npm run e2e` was the thing
   breaking authenticators.
 
-The next thing to do is task 1 in the list below (wiring the camera into punch-in).
+The next thing to do is task 1 in the list below (mobile-only enforcement).
 
 ⚠️ **Only run ONE agent session against this folder.** Two sessions collided on
 2026-08-26 and corrupted `.env.local` — a comment lost its `#` and the Face++ keys were
@@ -139,14 +140,25 @@ The full original spec is `ivb-smart-attendance.prompt.json`.
   (checked in a real browser), and `fitWithin` — the geometry that fails silently — has 7
   unit tests. **Someone with a camera and a connected provider still needs to point it at a
   face.**
+- **The camera in the live session.** `punch-in` and `punch-out` now return `reason` and the
+  whole `verification` chain on a 403, instead of a bare "verification did not pass" — a
+  student could not act on the old message, and the three common causes need three
+  different actions.
+
+  `LiveSession` branches on it: **only `FACE_CHECK_REQUIRED` opens a camera.**
+  `FACE_NOT_REGISTERED` and `FACE_NO_CONSENT` link to the profile instead, because
+  photographing yourself again cannot fix either, and a Verify button there would have a
+  student retry against a check that can never pass. Everything else falls through to the
+  words `PAUSE_REASONS` already holds.
+
+  The occasion (`PUNCH_IN` / `RESUME` / `PUNCH_OUT`) is **recorded when the refusal
+  arrives, not reconstructed afterwards** — deriving it from `interval_open` gets punch-out
+  and resume the wrong way round in exactly the case that matters, a student trying to
+  leave a lecture they are still counted in
 
 **Not done — the next tasks, roughly in order:**
 
-1. **Wire the camera into punch-in.** `CameraCapture` exists and registration uses it;
-   `LiveSession` still has no capture step, so a lecture with
-   `require_face_verification` cannot actually be joined. `POST /api/face/check` takes
-   `{ lecture_id, occasion, images }` and the component already returns exactly that shape.
-2. **Mobile-only enforcement** — the setting and its screen row exist; nothing reads the
+1. **Mobile-only enforcement** — the setting and its screen row exist; nothing reads the
    value yet. When you build the check, set `implemented: true` in
    `src/lib/auth/settings.ts` in the same change — that is what turns the disabled row into
    a real control and lets `PATCH` write it.
@@ -280,6 +292,12 @@ document nobody can read. Either dig them out or write the acceptance tests fres
 - **`npm run seed` clears every student's device binding** (dev only, and it deletes rather
   than retires — the opposite of what production does). Without that, the demo accounts
   meet the next person with "ask staff to approve this device".
+- **Do not run `npm run test` straight after `npm run e2e`.** Both hit the same live
+  Supabase project and the SQL suites time out under the contention — a chained run gave 11
+  failures that all passed on their own moments later. Run them separately.
+- **The constant-time login check is timing-based, and flaky on a loaded machine.** It
+  compares medians against a 40% budget; under load both inflate and diverge past it (seen:
+  2511ms vs 1043ms, then 813ms vs 730ms on a re-run). Re-run once before believing it.
 - **`next build` fails with `EPERM ... unlink '.next/server/app/...'`** when a dev server
   has been running, because the folder sits in OneDrive and stays locked after the process
   goes. `rm -rf .next` and build again. Stop the preview server before building.
@@ -307,7 +325,7 @@ document nobody can read. Either dig them out or write the acceptance tests fres
 npm run check:key      # is the database key valid?
 npm run test           # 53 vitest cases: SQL suites, notice parser, TOTP, capture geometry
 npm run build && npm run check:bundle
-npm run e2e            # 86 checks against localhost
+npm run e2e            # 92 checks against localhost
 IVB_E2E_BASE_URL=https://ivb-smart-attendance.vercel.app npm run e2e
 ```
 

@@ -40,11 +40,18 @@ export const POST = route(async (request: Request) => {
     // Refusing costs the student almost nothing and it is the honest outcome: the session
     // simply closes on its own at their last confirmed heartbeat, which is at most one
     // grace window ago. Say that, so nobody thinks their afternoon just evaporated.
-    return fail(
-      403,
-      "VERIFICATION_FAILED",
-      "We could not confirm it is you, so this session was not closed here. " +
-        "Your earned time is safe — it will close automatically at your last confirmed check-in.",
+    // The reason travels, same as at punch-in, so the screen can offer the camera instead
+    // of leaving a student staring at a Leave button that keeps refusing.
+    return json(
+      {
+        error: "VERIFICATION_FAILED",
+        message:
+          "We could not confirm it is you, so this session was not closed here. " +
+          "Your earned time is safe — it will close automatically at your last confirmed check-in.",
+        reason: outcome.reason,
+        verification: outcome.results,
+      },
+      { status: 403 },
     );
   }
 

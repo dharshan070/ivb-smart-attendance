@@ -2,6 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import Link from "next/link";
+
+import { CameraCapture, type CapturedFrames } from "@/components/face/CameraCapture";
 import { Button, Card, CardBody, CardHeader, Data, Icon, StatLabel, cx } from "@/components/ui";
 import {
   KeepScreenOpenNotice,
@@ -70,6 +73,21 @@ export interface AttendancePayload {
 const HEARTBEAT_PERIOD_MS = 30_000;
 
 /**
+ * The one refusal a camera can clear.
+ *
+ * Everything else in the FACE family needs a different action and must NOT open a camera:
+ * FACE_NOT_REGISTERED and FACE_NO_CONSENT are settled on the profile screen, and
+ * FACE_NOT_CONFIGURED is nobody's fault but ours. Showing a Verify button for those would
+ * have a student photograph themselves repeatedly against a check that cannot pass.
+ */
+const CAMERA_CLEARS = "FACE_CHECK_REQUIRED";
+
+type FaceOccasion = "PUNCH_IN" | "RESUME" | "PUNCH_OUT";
+
+/** Reasons the student fixes on their profile, not here. */
+const PROFILE_FIXES = new Set(["FACE_NOT_REGISTERED", "FACE_NO_CONSENT"]);
+
+/**
  * The live session screen.
  *
  * THE ONE RULE THIS COMPONENT EXISTS TO OBEY: every number on this screen came from a
@@ -96,6 +114,17 @@ export function LiveSession({
   const [busy, setBusy] = useState(false);
   const [offline, setOffline] = useState(false);
 
+  /**
+   * Why the last join or leave was refused, and WHICH action it was.
+   *
+   * The occasion is recorded rather than reconstructed. Deriving it afterwards from
+   * interval_open gets punch-out and resume the wrong way round in exactly the case that
+   * matters — a student trying to leave a lecture they are still counted in.
+   */
+  const [blocked, setBlocked] = useState<{ reason: string; occasion: FaceOccasion } | null>(null);
+  const [faceBusy, setFaceBusy] = useState(false);
+  const [faceError, setFaceError] = useState<string | null>(null);
+
   // Mirrored into a ref so the heartbeat loop and the unload beacon can read "have they
   // joined?" without either being torn down and rebuilt on every state change. Synced in an
   // effect rather than during render — a ref written mid-render is a stale read waiting to
@@ -110,6 +139,9 @@ export function LiveSession({
     if (body.verification) setVerification(body.verification);
     setOffline(false);
     setError(null);
+    // Anything the server has now accepted supersedes the last refusal.
+    setBlocked(null);
+    setFaceError(null);
   }, []);
 
   /* ---- Heartbeat -------------------------------------------------------- */
@@ -223,12 +255,25 @@ export function LiveSession({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ lecture_id: lecture.id }),
       });
-      const body = (await response.json()) as AttendancePayload & { message?: string };
+      const body = (await response.json()) as AttendancePayload & {
+        message?: string;
+        reason?: string;
+      };
 
       if (!response.ok) {
-        setError(body.message ?? "That did not work. Try again.");
         // A 409 still carries the authoritative payload — show it rather than nothing.
+        // This runs FIRST because apply() clears the previous refusal; setting the new one
+        // before it would hand the reason straight back again.
         if (body.attendance_session_id) apply(body);
+
+        setError(body.message ?? "That did not work. Try again.");
+        // Which check refused, so the screen can offer the camera rather than a dead end.
+        setBlocked(
+          body.reason
+            ? { reason: body.reason, occasion: action === "punch-in" ? "PUNCH_IN" : "PUNCH_OUT" }
+            : null,
+        );
+        if (body.verification) setVerification(body.verification);
         return;
       }
       apply(body);
@@ -236,6 +281,51 @@ export function LiveSession({
       setError("Could not reach the server. Your earned time is safe.");
     } finally {
       setBusy(false);
+    }
+  }
+
+  /* ---- The face check ---------------------------------------------------- */
+
+  /**
+   * Send the frames, then let the thing that was refused try again.
+   *
+   * The browser posts pixels and gets back "OK" or a reason. It never sends a score, a
+   * match boolean, or a liveness verdict — /api/face/check runs the provider server-side
+   * and writes a row, and the chain later asks only whether that row exists. There is no
+   * field in this request that could make a check pass.
+   */
+  async function runFaceCheck(occasion: FaceOccasion, frames: CapturedFrames) {
+    setFaceBusy(true);
+    setFaceError(null);
+
+    try {
+      const response = await fetch("/api/face/check", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ lecture_id: lecture.id, occasion, images: frames.images }),
+      });
+      const body = (await response.json()) as { status?: string; message?: string };
+
+      if (body.status !== "OK") {
+        // A busy provider is NOT a failed face. The route already separates them; passing
+        // its message straight through is what keeps sixty students at 10:00 from being
+        // told they are impostors because we are waiting our turn in a queue.
+        setFaceError(body.message ?? "That check did not work. Try again.");
+        return;
+      }
+
+      // The check is recorded. Retry whatever the chain refused.
+      if (occasion === "PUNCH_IN") {
+        await punch("punch-in");
+      } else if (occasion === "PUNCH_OUT") {
+        await punch("punch-out");
+      } else {
+        await beat();
+      }
+    } catch {
+      setFaceError("Could not reach the server. Try again.");
+    } finally {
+      setFaceBusy(false);
     }
   }
 
@@ -257,10 +347,22 @@ export function LiveSession({
               The requirement is measured against the whole lecture, so joining now costs you
               the time already gone. Joining does not make you present; staying does.
             </p>
-            {error && <p className="text-body-md text-error">{error}</p>}
-            <Button onClick={() => void punch("punch-in")} disabled={busy}>
-              {busy ? "Joining…" : "Join this lecture"}
-            </Button>
+            {error && !blocked && <p className="text-body-md text-error">{error}</p>}
+
+            {blocked ? (
+              <FaceGate
+                reason={blocked.reason}
+                busy={faceBusy}
+                error={faceError}
+                actionLabel="Verify and join"
+                onCapture={(frames) => runFaceCheck(blocked.occasion, frames)}
+                onRetry={() => void punch("punch-in")}
+              />
+            ) : (
+              <Button onClick={() => void punch("punch-in")} disabled={busy}>
+                {busy ? "Joining…" : "Join this lecture"}
+              </Button>
+            )}
           </CardBody>
         </Card>
         <KeepScreenOpenNotice />
@@ -301,6 +403,24 @@ export function LiveSession({
           {payload.status === "PAUSED" ? `${pause.what} ${pause.whatToDo}` : presentation.headline}
         </p>
       </section>
+
+      {/* The camera, only when a camera is what is actually being asked for. */}
+      {(blocked || payload.pause_reason === CAMERA_CLEARS) && !payload.is_final && (
+        <Card>
+          <CardBody>
+            <FaceGate
+              // A refusal we were handed beats one inferred from the paused state: it names
+              // the action the student actually tried.
+              reason={blocked?.reason ?? payload.pause_reason ?? CAMERA_CLEARS}
+              busy={faceBusy}
+              error={faceError}
+              actionLabel={blocked?.occasion === "PUNCH_OUT" ? "Verify and leave" : "Verify"}
+              onCapture={(frames) => runFaceCheck(blocked?.occasion ?? "RESUME", frames)}
+              onRetry={() => void beat()}
+            />
+          </CardBody>
+        </Card>
+      )}
 
       {/* Verified / required / remaining */}
       <section className="grid grid-cols-3 border-y border-hairline py-md">
@@ -359,6 +479,95 @@ export function LiveSession({
 /* ---------------------------------------------------------------------------
    Pieces
    --------------------------------------------------------------------------- */
+
+/**
+ * What to show when the chain refused.
+ *
+ * THE BRANCH THAT MATTERS: only FACE_CHECK_REQUIRED opens a camera. A student whose face is
+ * not registered, or who has not consented, cannot fix that by photographing themselves
+ * again — they need the profile screen, and offering a Verify button would have them try
+ * repeatedly against a check that cannot pass. Everything else falls through to the plain
+ * words PAUSE_REASONS already holds.
+ */
+function FaceGate({
+  reason,
+  busy,
+  error,
+  actionLabel,
+  onCapture,
+  onRetry,
+}: {
+  reason: string;
+  busy: boolean;
+  error: string | null;
+  actionLabel: string;
+  onCapture: (frames: CapturedFrames) => void | Promise<void>;
+  onRetry: () => void;
+}) {
+  const described = describePause(reason);
+
+  if (reason === CAMERA_CLEARS) {
+    return (
+      <div className="flex flex-col gap-md">
+        <p className="flex items-start gap-sm text-body-md text-on-surface">
+          <Icon name="photo_camera" size={18} className="mt-0.5 shrink-0 text-status-paused" />
+          <span>
+            {described.what} {described.whatToDo}
+          </span>
+        </p>
+
+        {error && (
+          <p role="alert" className="flex items-start gap-sm text-body-md text-error">
+            <Icon name="error" size={16} className="mt-0.5 shrink-0" />
+            {error}
+          </p>
+        )}
+
+        <CameraCapture
+          actionLabel={actionLabel}
+          busy={busy}
+          onCapture={onCapture}
+          helpText="Two photos, about a second and a half apart. Look at the camera, then turn your head a little — that small movement is what tells a real person from a photograph held up to the lens."
+        />
+      </div>
+    );
+  }
+
+  if (PROFILE_FIXES.has(reason)) {
+    return (
+      <div className="flex flex-col gap-md">
+        <p className="flex items-start gap-sm text-body-md text-on-surface">
+          <Icon name="badge" size={18} className="mt-0.5 shrink-0 text-status-paused" />
+          <span>
+            {described.what} {described.whatToDo}
+          </span>
+        </p>
+        <Link href="/student/profile" className="w-fit">
+          <Button variant="ghost">
+            <Icon name="arrow_forward" size={16} />
+            Go to your profile
+          </Button>
+        </Link>
+      </div>
+    );
+  }
+
+  // Everything else: say what it is, and let them try again. Network problems clear
+  // themselves; a misconfiguration is ours to fix and the copy says so.
+  return (
+    <div className="flex flex-col gap-md">
+      <p className="flex items-start gap-sm text-body-md text-on-surface">
+        <Icon name="info" size={18} className="mt-0.5 shrink-0 text-status-paused" />
+        <span>
+          {described.what} {described.whatToDo}
+        </span>
+      </p>
+      <Button variant="ghost" onClick={onRetry} disabled={busy}>
+        Try again
+      </Button>
+    </div>
+  );
+}
 
 function LectureHeader({ lecture }: { lecture: SessionLecture }) {
   return (

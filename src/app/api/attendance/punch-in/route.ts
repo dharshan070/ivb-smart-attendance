@@ -35,10 +35,24 @@ export const POST = route(async (request: Request) => {
   const { outcome, ipHash } = await verifyStudent(student, lecture, "PUNCH_IN");
 
   if (!outcome.passed) {
-    return fail(
-      403,
-      "VERIFICATION_FAILED",
-      "You cannot join this lecture yet — verification did not pass.",
+    // Say WHICH check refused, and hand back the whole chain.
+    //
+    // A bare "verification did not pass" leaves the student with nothing to do about it —
+    // and the three common causes need three different actions: reconnect to campus Wi-Fi,
+    // register a face, or hold the phone up for a moment. The reason codes are the ones in
+    // PAUSE_REASONS, which the screen already turns into plain words.
+    //
+    // Nothing here is a lever. Every code describes the student's own state or this
+    // lecture's requirements, both of which they can already see, and there is no field in
+    // the request that could flip any of them.
+    return json(
+      {
+        error: "VERIFICATION_FAILED",
+        message: "You cannot join this lecture yet — verification did not pass.",
+        reason: outcome.reason,
+        verification: outcome.results,
+      },
+      { status: 403 },
     );
   }
 

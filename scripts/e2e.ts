@@ -1133,6 +1133,114 @@ async function main() {
     }
   }
 
+  /* ===== 5d. A lecture that requires a face ============================== */
+  section("5d. A lecture requiring a face, with no provider connected");
+
+  {
+    const { data: faceFaculty } = await db.from("faculty").select("id").eq("staff_code", "FAC-001").single();
+    const start = Date.now();
+
+    const { data: faceLecture } = await db
+      .from("guest_lectures")
+      .insert({
+        title: "E2E face-required lecture",
+        faculty_id: faceFaculty!.id,
+        start_at: new Date(start - 30 * 60 * 1000).toISOString(),
+        end_at: new Date(start + 2 * 60 * 60 * 1000).toISOString(),
+        attendance_threshold: 75,
+        status: "ACTIVE",
+        require_face_verification: true,
+      })
+      .select("id")
+      .single();
+
+    const faceLectureId = faceLecture!.id;
+
+    try {
+      // THE POINT OF THIS SECTION. A lecture that ASKED for a face and cannot be satisfied
+      // must fail closed. NOT_ENABLED means "this lecture did not ask" and is skipped; a
+      // synthetic pass here would be the single worst bug in the system.
+      let attempt = await student.request("/api/attendance/punch-in", {
+        method: "POST",
+        body: { lecture_id: faceLectureId },
+      });
+      check(
+        "a face-required lecture refuses the join while no provider is connected",
+        attempt.status === 403 && attempt.body.error === "VERIFICATION_FAILED",
+        `HTTP ${attempt.status} ${String(attempt.body.error)}`,
+      );
+      check(
+        "  ...and says WHICH check refused, so the screen can act on it",
+        attempt.body.reason === "FACE_NOT_CONFIGURED",
+        String(attempt.body.reason),
+      );
+
+      const chain = (attempt.body.verification as Array<Record<string, unknown>>) ?? [];
+      const face = chain.find((row) => row.method === "FACE");
+      check(
+        "  ...and the FACE link reports FAIL, never NOT_ENABLED, for a lecture that asked",
+        face?.status === "FAIL",
+        `FACE=${String(face?.status)}`,
+      );
+
+      // No interval may exist. A refusal that still opened one would accrue time.
+      const { count: opened } = await db
+        .from("attendance_sessions")
+        .select("id", { count: "exact", head: true })
+        .eq("guest_lecture_id", faceLectureId);
+      check(
+        "  ...and nothing was opened — a refused join earns no seconds",
+        (opened ?? 0) === 0,
+        `${opened ?? 0} attendance session(s)`,
+      );
+
+      // The camera route must refuse too, rather than record a pass nothing produced.
+      attempt = await student.request("/api/face/check", {
+        method: "POST",
+        body: {
+          lecture_id: faceLectureId,
+          occasion: "PUNCH_IN",
+          images: ["data:image/jpeg;base64,/9j/4AAQSkZJRg=="],
+        },
+      });
+      check(
+        "the face check itself refuses rather than recording a pass nothing produced",
+        attempt.status === 501 && attempt.body.error === "FACE_NOT_CONFIGURED",
+        `HTTP ${attempt.status} ${String(attempt.body.error)}`,
+      );
+
+      // And no field in the body can talk the chain round.
+      attempt = await student.request("/api/attendance/punch-in", {
+        method: "POST",
+        body: {
+          lecture_id: faceLectureId,
+          face_verified: true,
+          faceVerified: true,
+          verification: [{ method: "FACE", status: "PASS" }],
+          liveness_score: 100,
+        },
+      });
+      check(
+        "no forged verification field talks the chain round",
+        attempt.status === 403 && attempt.body.reason === "FACE_NOT_CONFIGURED",
+        `HTTP ${attempt.status} ${String(attempt.body.reason)}`,
+      );
+    } finally {
+      const { data: sessions } = await db
+        .from("attendance_sessions")
+        .select("id")
+        .eq("guest_lecture_id", faceLectureId);
+      const ids = (sessions ?? []).map((row) => row.id);
+      if (ids.length > 0) {
+        await db.from("verification_events").delete().in("attendance_session_id", ids);
+        await db.from("attendance_intervals").delete().in("attendance_session_id", ids);
+        await db.from("attendance_sessions").delete().in("id", ids);
+      }
+      await db.from("face_verification_checks").delete().eq("guest_lecture_id", faceLectureId);
+      await db.from("guest_lectures").delete().eq("id", faceLectureId);
+    }
+  }
+
   /* ===== 6. A full attendance session ==================================== */
   section("6. Punch in, beat, lose verification, lunch, punch out");
 
