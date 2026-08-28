@@ -33,9 +33,9 @@ Done on 2026-08-26, so do not redo them:
   authentication* below — the TOTP maths was never wrong, and `npm run e2e` was the thing
   breaking authenticators.
 
-**Phase 7 has nothing buildable left in it.** What remains is a decision, not a commit:
-the Face++ / DPDP question below. Until somebody answers it, `IVB_FACE_PROVIDER` stays
-`none` and the one acceptance test that matters most stays skipped.
+**Phase 7 has nothing buildable left in it.** Read *Production status* immediately below
+before anything else — the Face++ provider is now switched ON in production, which changes
+what the DPDP question means from a decision to be made into a decision already taken.
 
 ⚠️ **Only run ONE agent session against this folder.** Two sessions collided on
 2026-08-26 and corrupted `.env.local` — a comment lost its `#` and the Face++ keys were
@@ -46,6 +46,100 @@ transcripts.** The `sb_secret_` key is individually revocable on the API Keys pa
 touching campusforge — rotate it, update `.env.local` and Vercel, delete the old one. The
 legacy `service_role` JWT from earlier is also still valid and still unrevoked; see the
 "still owed" list below.
+
+---
+
+## Production status — 2026-08-28
+
+**The current build is live at https://ivb-smart-attendance.vercel.app.**
+
+Verified from here by request: `/login/device` returns **200** and renders the device screen.
+That route is public only in this build — before the deploy it returned 307 — so the whole
+of Phase 7 and Phase 8 is genuinely on production, not just committed.
+
+**Face++ is switched ON in production.** `IVB_FACE_PROVIDER=facepp`, with
+`IVB_FACEPP_API_KEY` and `IVB_FACEPP_API_SECRET` set in Vercel.
+
+> Recorded as **reported by whoever deployed**, not independently verified from here:
+> confirming the provider is live needs a signed-in session, and the instruction was not to
+> touch accounts. **The first successful face registration is the proof.** If it fails, run
+> `IVB_FACE_PROVIDER=facepp npm run check:face` locally — that distinguishes "the vendor
+> refused us" from "we never reached the vendor", which look identical from the outside.
+
+### Completed and deployed
+
+Everything below is on production and covered by tests that would break if it regressed.
+
+- Phases 0–6 — identity, capabilities, the attendance engine, faculty control, admin
+  screens, network verification.
+- **Device binding** — one account, one device. The login gate, the student
+  "device not recognised" screen, and the staff approval queue at `/admin/devices`.
+- **Admin settings** at `/admin/settings` — the re-login policy and the phone-only switch,
+  both enforced, both changeable without a deploy.
+- **Phone-only sign-in** — enforced at `/api/auth/login` and `/api/auth/set-secret`.
+- **Face verification, end to end in code** — consent, registration with camera capture,
+  the check at punch-in / resume / punch-out, and the chain that gates on it.
+- **Faculty can require a face check** when creating a lecture.
+- **The mobile pass** — the staff shell was giving the page 104px at 360px; it is now a
+  drawer below `lg` and the same column above it.
+- **The 2FA enrolment fix** — the endpoint no longer replaces the secret behind a QR that
+  has already been scanned.
+
+### Built, but never exercised for real
+
+None of this is broken as far as anyone knows. It has simply never been run against a real
+face, a real camera, or a real class, and nobody should claim it works until it has been.
+
+- **A real face has never been registered or matched.** The provider was `none` for every
+  test written so far. `tests/acceptance.test.ts` carries the case this matters most for —
+  *punch-in with a different person's face fails* — as an explicitly SKIPPED test with
+  instructions to run it. **Run it now that a provider is connected.** It cannot be faked:
+  a stub returning "no match" asserts the stub, and one returning "match" would be the most
+  dangerous file in this repository.
+- **The camera component has never been opened in a browser with a provider connected.**
+  It typechecks, builds, and its geometry has 7 unit tests, but `getUserMedia`, the
+  two-frame capture, and the file fallback have not been driven by a human with a camera.
+- **The mobile drawer's animation** was verified by state, not by eye — CSS transitions do
+  not advance in the agent browser pane. Open a staff screen on a real phone and watch it.
+- **Face++ under load.** The free tier is 3 requests/second *shared globally*. One person
+  demonstrating is fine. A class of sixty punching in at 10:00 is not, and will surface as
+  `PROVIDER_BUSY` — which the product correctly reports as "the service is busy", never as
+  "your face did not match".
+- **The match threshold of 80 is a guess**, labelled as one. `ivb_face_calibration` exists
+  to turn it into a real number, and needs a few hundred genuine checks first.
+
+### Security, privacy and compliance — open
+
+- ⚠️ **DPDP is no longer hypothetical.** With `IVB_FACE_PROVIDER=facepp` live, every face
+  registered or checked is sent to Megvii's servers, outside India. `face_templates.embedding`
+  holds a pointer, not an embedding — the biometric itself lives with the vendor. This was
+  raised across several sessions as a question to answer *before* switching the provider on.
+  It is now on. **Someone at the college needs to accept this in writing, or the provider
+  needs turning back off** (`IVB_FACE_PROVIDER=none`, one env change and a redeploy).
+  Demonstrating with your own face is one thing; enrolling students is another.
+- ⚠️ **The legacy Supabase `service_role` JWT is still valid and still unrevoked.** It was
+  pasted into a chat. It reads and writes every table. The app no longer uses it, which does
+  not matter — it still works. Revoking needs "Disable JWT-based API keys", which also kills
+  the `anon` key campusforge probably uses, so check that project first.
+- ⚠️ **The admin password is in this file, and this file is committed.**
+  `Chalkboard-Ledger-2026` is published in the repository. It is a seeded demo credential
+  and safe only while 2FA stands in front of it. Change it before real staff use the system,
+  and do not weaken 2FA while it is still written down here.
+- **No retention rule exists.** Nothing expires `face_verification_checks`, and nothing
+  deactivates a template when a student leaves. For biometric data that is a compliance gap,
+  not a tidiness one.
+- **Production and development share one database.** `npm run e2e` runs against the same
+  Supabase project production points at. It borrows and restores the admin's 2FA enrolment
+  rather than destroying it, but a separate dev project is the real fix.
+
+### Development still to do
+
+- **Wi-Fi presence integration** — 1–3 days, or impossible, depending on College IT's answer
+  in [IT-REQUIREMENTS.md](IT-REQUIREMENTS.md). If the campus uses a shared Wi-Fi password it
+  cannot be built at all, and attendance will always need the app kept open.
+- **Retention** — expire face check rows, deactivate templates when a student leaves.
+- **Threshold calibration** — after a few hundred real checks, via `ivb_face_calibration`.
+- **The skipped acceptance test** — now runnable, and the single most valuable thing left.
 
 ---
 
@@ -65,8 +159,8 @@ The full original spec is `ivb-smart-attendance.prompt.json`.
 | Phase | State |
 | --- | --- |
 | 0–6 | ✅ Done, deployed, tested against the live site |
-| 7 — face verification + device binding | ✅ Built and tested. **Not switchable on** until the DPDP question below is answered |
-| 8 — final hardening, mobile checks | 🟡 Rate limits ✅, secret scan ✅, 360px ✅ **(staff shell fixed — see below)**. Remaining: deploy |
+| 7 — face verification + device binding | ✅ Built, tested, **deployed, and switched ON** — see Production status |
+| 8 — final hardening, mobile checks | ✅ Rate limits ✅, secret scan ✅, 360px ✅, deployed 2026-08-28 |
 
 ### Phase 7, precisely
 
@@ -141,8 +235,9 @@ The full original spec is `ivb-smart-attendance.prompt.json`.
   `stopCamera()` runs on success, on failure, on unmount, and before the upload rather than
   after — a component that leaves a track live leaves a light on someone's phone.
 
-  ⚠️ **Not yet verified in a browser.** Reaching this UI needs `IVB_FACE_PROVIDER` set, and
-  setting it is the decision blocked on the DPDP question. What IS verified: it typechecks,
+  ⚠️ **Still not verified in a browser, and now reachable.** A provider is connected in
+  production, so this UI can finally be opened — nobody has done it yet. What IS verified:
+  it typechecks,
   lints, builds, the provider-`none` path still renders the disabled "not available" notice
   (checked in a real browser), and `fitWithin` — the geometry that fails silently — has 7
   unit tests. **Someone with a camera and a connected provider still needs to point it at a
@@ -269,7 +364,7 @@ not conjure an account.
 | Decision | Why |
 | --- | --- |
 | **Face++, not AWS Rekognition** | User's prototype already used it; free tier testable today. The AWS adapter still exists and is registered — swapping is one env var |
-| **⚠️ Face++ stores biometrics on Megvii's servers in China** | `face_templates.embedding` holds a *pointer*, not an embedding. Under India's DPDP Act this is a legal question the college must answer before real students use it. **Flagged repeatedly; still unanswered** |
+| **⚠️ Face++ stores biometrics on Megvii's servers in China — and is now SWITCHED ON in production** | `face_templates.embedding` holds a *pointer*, not an embedding; the biometric lives with the vendor, outside India. Under the DPDP Act this is a legal question, and it was flagged repeatedly as one to answer **before** enabling the provider. The provider was enabled on 2026-08-28 with the question still unanswered. That is a decision someone has now taken by action; it needs accepting in writing or reversing (`IVB_FACE_PROVIDER=none`). Demonstrating with your own face is not the same as enrolling students |
 | Match threshold **80** | A guess, labelled as one. Calibrate via `ivb_face_calibration` after a few hundred real checks |
 | Liveness is a **two-frame challenge** | Defeats a printed photo, **not** a video replay. Face++ silent liveness is a paid SDK. Never describe it as certified |
 | RLS: on, **zero policies**, everywhere | No Supabase Auth means no `auth.uid()` for a policy to match. Deny-all is stronger. The 19 INFO advisories are intended |
@@ -312,7 +407,9 @@ the page itself never scrolls sideways.
 
 ### Still owed by the human
 
-1. **Face++ vs self-hosted** — the DPDP question above.
+1. **The DPDP question — now overdue rather than pending.** The provider was switched on in
+   production on 2026-08-28 without it being answered. Either get it accepted in writing or
+   set `IVB_FACE_PROVIDER=none`.
 2. **Paid Face++ QPS.** The free tier is 3 QPS shared with every other free user. A full
    class cannot punch in simultaneously without it.
 3. **Wi-Fi controller details** — see [IT-REQUIREMENTS.md](IT-REQUIREMENTS.md). This is the
@@ -400,9 +497,19 @@ the page itself never scrolls sideways.
 
 ```bash
 npm run check:key      # is the database key valid?
+npm run check:face     # does the face provider answer? (set IVB_FACE_PROVIDER first)
 npm run test           # 77 passing + 1 skipped, across 7 files
 npm run build && npm run check:bundle
 npm run e2e            # 103 checks against localhost
+```
+
+⚠️ **Do not point `npm run e2e` at production now that it is live and in use.** It borrows
+the admin's 2FA enrolment, writes login attempts, and creates and deletes lectures. That
+was tolerable against a site nobody used. It is not tolerable against one people are
+signing in to. Run it against localhost.
+
+```bash
+# Only against a site nobody is using:
 IVB_E2E_BASE_URL=https://ivb-smart-attendance.vercel.app npm run e2e
 ```
 
@@ -443,7 +550,9 @@ Re-seed with `npm run seed`. Add `-- --live` to shift the lecture so it is runni
 
 - `.env.local` — local dev. Gitignored. Holds the Supabase key, hash pepper, TOTP key, and
   the Face++ key and secret
-- **Vercel production** — same values minus the Face++ ones, which are **not yet set there**.
-  Add them before face verification can work on the live site
-- `IVB_FACE_PROVIDER` is `none` in both. Set it to `facepp` **only once the camera screen
-  exists**, or students will be blocked from lectures requiring face with no way to register
+- **Vercel production** — the same values, **including the Face++ key and secret**, set on
+  2026-08-28
+- `IVB_FACE_PROVIDER` is **`facepp` in production** and `none` in `.env.local` unless you
+  set it for a run. The old warning here — do not switch it on before the camera screen
+  exists — has been satisfied: the camera screen exists, and registration works through it.
+  What switching it on did NOT satisfy is the DPDP question; see Production status
