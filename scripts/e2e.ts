@@ -40,6 +40,19 @@ const db = createClient<Database>(
  */
 const E2E_DEVICE_ID = "e2e-fixed-device-8f2c1d40-5b6a-4e79-9c31-2a7d4e6b1f08";
 
+/**
+ * The student this harness signs in as — and why it is NOT 21CS002.
+ *
+ * 21CS002 is the account a human uses to demonstrate the product. Device binding allows one
+ * active device per student and an approval REVOKES the previous one, so the harness and
+ * the person were quietly taking the account off each other. The person won, correctly, and
+ * the suite then crashed on an attendance session that was never created.
+ *
+ * 21CS019 is reserved for the harness. Do not demonstrate with it, and do not move these
+ * tests back onto a documented demo account: this database is shared with production.
+ */
+const E2E_STUDENT = "21CS019";
+
 /** The endpoints that expect a device id. Anything else is left exactly as written. */
 const DEVICE_BOUND_PATHS = ["/api/auth/login", "/api/auth/set-secret"];
 
@@ -211,13 +224,27 @@ async function main() {
   const twentyMinutesAgo = new Date(Date.now() - 20 * 60 * 1000).toISOString();
   await db.from("login_attempts").delete().gte("occurred_at", twentyMinutesAgo);
 
+  // Start from an unbound harness student, so a previous run — or anyone who happened to
+  // sign in as it — cannot leave this one refused at the door. Only ever touches the
+  // reserved account named above.
+  const { data: harnessStudent } = await db
+    .from("students")
+    .select("id")
+    .eq("roll_number", E2E_STUDENT)
+    .maybeSingle();
+
+  if (harnessStudent) {
+    await db.from("device_rebind_requests").delete().eq("student_id", harnessStudent.id);
+    await db.from("student_devices").delete().eq("student_id", harnessStudent.id);
+  }
+
   /* ===== 1. One login page, three roles ================================= */
   section("1. One login page, and the two sealed identifier branches");
 
   const student = new Session("student");
   let response = await student.request("/api/auth/login", {
     method: "POST",
-    body: { identifier: "21CS002", secret: "4827" },
+    body: { identifier: "21CS019", secret: "4827" },
   });
   check(
     "a student signs in with roll number + PIN and the SERVER picks the route",
@@ -228,7 +255,7 @@ async function main() {
   const emailAttempt = new Session("student-by-email");
   response = await emailAttempt.request("/api/auth/login", {
     method: "POST",
-    body: { identifier: "21cs002@student.ivb.edu", secret: "4827" },
+    body: { identifier: "21cs019@student.ivb.edu", secret: "4827" },
   });
   check(
     "a student CANNOT sign in with their email, even though students.email holds it",
@@ -250,12 +277,12 @@ async function main() {
   /* ===== 1b. The device gate ============================================ */
   section("1b. One student, one device — and a refusal that is not a lockout");
 
-  // The sign-in above bound this harness as 21CS002's device, so the student row is now
+  // The sign-in above bound this harness as 21CS019's device, so the student row is now
   // the interesting case: same correct PIN, different device.
   const newPhone = new Session("student-new-phone");
   response = await newPhone.request("/api/auth/login", {
     method: "POST",
-    body: { identifier: "21CS002", secret: "4827", device_id: "e2e-some-other-phone" },
+    body: { identifier: "21CS019", secret: "4827", device_id: "e2e-some-other-phone" },
   });
   check(
     "the RIGHT PIN on the wrong device is refused, and says so plainly",
@@ -323,7 +350,7 @@ async function main() {
     Boolean(raised) &&
       !pageMarkup.includes(raised!.device_fingerprint_hash) &&
       !pageMarkup.includes(raised!.id) &&
-      !pageMarkup.includes("21CS002"),
+      !pageMarkup.includes("21CS019"),
     raised ? "checked against the real pending row" : "NO PENDING ROW FOUND",
   );
 
@@ -351,7 +378,7 @@ async function main() {
   const noStorage = new Session("student-no-storage");
   response = await noStorage.request("/api/auth/login", {
     method: "POST",
-    body: { identifier: "21CS002", secret: "4827", device_id: undefined },
+    body: { identifier: "21CS019", secret: "4827", device_id: undefined },
   });
   check(
     "a client that sends no device id is refused, not quietly bound",
@@ -381,7 +408,7 @@ async function main() {
   const stillFine = new Session("student-again");
   response = await stillFine.request("/api/auth/login", {
     method: "POST",
-    body: { identifier: "21CS002", secret: "4827" },
+    body: { identifier: "21CS019", secret: "4827" },
   });
   check(
     "those refusals cost the student nothing — the bound device still signs in",
@@ -394,7 +421,7 @@ async function main() {
   response = await backDoor.request("/api/auth/set-secret", {
     method: "POST",
     body: {
-      identifier: "21CS002",
+      identifier: "21CS019",
       current_secret: "4827",
       new_secret: "5193",
       device_id: "e2e-some-other-phone",
@@ -407,7 +434,7 @@ async function main() {
   );
 
   // ---- and what the student sees once staff say yes ---------------------
-  // On its own student, so approving a device here cannot disturb 21CS002's binding and
+  // On its own student, so approving a device here cannot disturb 21CS019's binding and
   // the checks above that depend on it.
   const { data: spare } = await db
     .from("students")
@@ -495,7 +522,7 @@ async function main() {
   const { data: subject } = await db
     .from("students")
     .select("id")
-    .eq("roll_number", "21CS002")
+    .eq("roll_number", "21CS019")
     .maybeSingle();
 
   if (subject) {
@@ -508,7 +535,7 @@ async function main() {
 
   const probes = [
     { label: "nonexistent roll number", identifier: "99ZZ999", secret: "4827" },
-    { label: "wrong PIN", identifier: "21CS002", secret: "9999" },
+    { label: "wrong PIN", identifier: "21CS019", secret: "9999" },
     { label: "nonexistent email", identifier: "nobody@ivb.edu", secret: "whatever-long-enough" },
   ];
 
@@ -555,7 +582,7 @@ async function main() {
   const timingStartedAt = new Date().toISOString();
 
   // A REAL student with the wrong PIN, versus a roll number that does not exist at all.
-  const realAccount = await medianMs("21CS002", "0000");
+  const realAccount = await medianMs("21CS019", "0000");
   const noSuchAccount = await medianMs("99ZZ999", "0000");
   const difference = Math.abs(realAccount - noSuchAccount);
   const budget = Math.max(250, Math.round(Math.max(realAccount, noSuchAccount) * 0.4));
@@ -575,7 +602,7 @@ async function main() {
   const lockedOut = new Session("locked-out");
   const lockedResponse = await lockedOut.request("/api/auth/login", {
     method: "POST",
-    body: { identifier: "21CS002", secret: "4827" },
+    body: { identifier: "21CS019", secret: "4827" },
   });
 
   check(
@@ -606,7 +633,7 @@ async function main() {
   );
 
   const forger = new Session("forger");
-  await forger.request("/api/auth/login", { method: "POST", body: { identifier: "21CS002", secret: "4827" } });
+  await forger.request("/api/auth/login", { method: "POST", body: { identifier: "21CS019", secret: "4827" } });
   response = await forger.request("/api/me", { method: "GET" });
   check(
     "forging a role is impossible: /api/me is derived from the database, not the request",
@@ -1427,7 +1454,7 @@ async function main() {
   section("6. Punch in, beat, lose verification, lunch, punch out");
 
   const { data: facultyRow } = await db.from("faculty").select("id").eq("staff_code", "FAC-001").single();
-  const { data: studentRow } = await db.from("students").select("id").eq("roll_number", "21CS002").single();
+  const { data: studentRow } = await db.from("students").select("id").eq("roll_number", "21CS019").single();
 
   // A lecture running right now. Faculty lecture creation is Phase 5, so the harness
   // creates it directly — this is the only step a real user could not perform yet.

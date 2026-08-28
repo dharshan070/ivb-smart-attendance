@@ -62,6 +62,19 @@ export function faceFailureMessage(reason: string): string {
       return "The face service is busy right now. Wait a few seconds and try again — this is not a problem with your face.";
     case "NO_MATCH":
       return "That did not match your registered face. Try again, and if it keeps happening ask the department office to re-register you.";
+
+    // OUR FAULT, AND THE COPY HAS TO SAY SO.
+    //
+    // These two used to fall through to the default below — which told a student to try
+    // again and then go to the department office. Both halves were wrong: retrying cannot
+    // work, and nobody in the office can fix a server credential. It is the same mistake
+    // PROVIDER_BUSY was carefully written to avoid, and it stayed hidden until face
+    // verification was switched on in production against credentials that did not work.
+    case "NOT_CONFIGURED":
+      return "Face checks are not working right now — this is a problem with our setup, not with you or your photo. Tell the faculty; there is nothing you can do from here, and nothing to fix at the department office.";
+    case "PROVIDER_ERROR":
+      return "The face service could not be reached. This is on us, not you. Wait a moment and try again — if it keeps happening, tell the faculty.";
+
     default:
       return "That did not work. Try again, or ask the department office for help.";
   }

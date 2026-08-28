@@ -110,6 +110,13 @@ face, a real camera, or a real class, and nobody should claim it works until it 
 
 ### Security, privacy and compliance — open
 
+- 🚨 **Face registration is FAILING in production right now.** Every attempt records
+  `NOT_CONFIGURED` against provider `facepp`, which means the adapter has no usable
+  credentials. `IVB_FACEPP_API_KEY` and `IVB_FACEPP_API_SECRET` both EXIST in Vercel, and
+  the deployment is reading the new `IVB_FACE_PROVIDER`, so the values themselves are empty
+  or wrong — the `vercel env add` paste gotcha below. **Fix: `vercel env pull` to see what is
+  actually stored, re-add whichever is wrong, redeploy.** The same local credentials pass
+  `IVB_FACE_PROVIDER=facepp npm run check:face`, so the keys in `.env.local` are good.
 - ⚠️ **DPDP is no longer hypothetical.** With `IVB_FACE_PROVIDER=facepp` live, every face
   registered or checked is sent to Megvii's servers, outside India. `face_templates.embedding`
   holds a pointer, not an embedding — the biometric itself lives with the vendor. This was
@@ -128,6 +135,11 @@ face, a real camera, or a real class, and nobody should claim it works until it 
 - **No retention rule exists.** Nothing expires `face_verification_checks`, and nothing
   deactivates a template when a student leaves. For biometric data that is a compliance gap,
   not a tidiness one.
+- **The harness signs in as 21CS019, not 21CS002.** Device binding allows one active device
+  per student, so the e2e run and a human demonstrating were taking the demo account off
+  each other — a phone bound at 07:50 revoked the harness device and the suite crashed. The
+  harness now uses a reserved student and clears its binding at the start of each run.
+  **Do not demonstrate with 21CS019, and do not move the tests back onto 21CS002.**
 - **Production and development share one database.** `npm run e2e` runs against the same
   Supabase project production points at. It borrows and restores the admin's 2FA enrolment
   rather than destroying it, but a separate dev project is the real fix.
@@ -498,7 +510,7 @@ the page itself never scrolls sideways.
 ```bash
 npm run check:key      # is the database key valid?
 npm run check:face     # does the face provider answer? (set IVB_FACE_PROVIDER first)
-npm run test           # 77 passing + 1 skipped, across 7 files
+npm run test           # 83 passing + 1 skipped, across 8 files
 npm run build && npm run check:bundle
 npm run e2e            # 103 checks against localhost
 ```

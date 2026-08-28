@@ -81,24 +81,32 @@ export const POST = route(async (request: Request) => {
     //
     // Recorded as ERROR, never FAIL, so it cannot pollute the calibration data either.
     const busy = result.reason === "PROVIDER_BUSY";
+    // Our fault, not the student's: no usable credentials, or the vendor unreachable.
+    // Grouped with BUSY for the status code because the request was fine and the service
+    // was not — the difference is that retrying will not help until somebody fixes it.
+    const ours = result.reason === "NOT_CONFIGURED" || result.reason === "PROVIDER_ERROR";
 
     await rpc(client, "ivb_record_face_check", {
       p_student_id: student.studentId,
       p_lecture_id: body.lecture_id,
       p_occasion: body.occasion,
-      p_status: busy ? "ERROR" : "FAIL",
+      p_status: busy || ours ? "ERROR" : "FAIL",
       p_provider: provider.name,
       p_model_version: provider.modelVersion,
       p_match_score: null,
       p_liveness_score: null,
       p_reason: result.reason,
-      p_metadata: null,
+      // The vendor's own words, kept for diagnosis. NOT_CONFIGURED means both "we hold no
+      // credentials" and "the vendor rejected ours", and only this separates them.
+      p_metadata: result.detail ? { detail: result.detail } : null,
     });
 
     return json(
       { status: busy ? ("BUSY" as const) : ("FAILED" as const), reason: result.reason, message: faceFailureMessage(result.reason) },
-      // 503 tells the client this is worth retrying; 422 tells it not to bother.
-      { status: busy ? 503 : 422 },
+      // 503 says the request was fine and the service was not; 422 says the image was
+      // unusable and retrying is pointless. Getting this backwards for a missing credential
+      // tells a student their face was the problem.
+      { status: busy || ours ? 503 : 422 },
     );
   }
 

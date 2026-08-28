@@ -55,9 +55,19 @@ export const POST = route(async (request: Request) => {
       p_match_score: null,
       p_liveness_score: null,
       p_reason: result.reason,
+      // Keep the vendor's own words. NOT_CONFIGURED covers BOTH "we hold no credentials"
+      // and "the vendor rejected the ones we hold", and this detail is the only thing that
+      // tells them apart afterwards. Discarding it meant seven identical failure rows that
+      // could not say which. Safe to store: detail is an error_message, never the request,
+      // so the api_key and api_secret are not in it.
+      p_metadata: result.detail ? { detail: result.detail } : null,
     });
 
-    return fail(422, result.reason, faceFailureMessage(result.reason));
+    // 422 says "your image was unusable, do not bother retrying". For a missing credential
+    // or an unreachable vendor that is a lie about whose fault it is — 503 is the honest
+    // code, and it tells a caller the request was fine and the service was not.
+    const ours = result.reason === "NOT_CONFIGURED" || result.reason === "PROVIDER_ERROR";
+    return fail(ours ? 503 : 422, result.reason, faceFailureMessage(result.reason));
   }
 
   // Append-oriented: the previous template is deactivated rather than overwritten, so a
