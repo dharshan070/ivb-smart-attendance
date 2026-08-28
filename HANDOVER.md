@@ -370,6 +370,14 @@ the page itself never scrolls sideways.
 - **`next build` fails with `EPERM ... unlink '.next/server/app/...'`** when a dev server
   has been running, because the folder sits in OneDrive and stays locked after the process
   goes. `rm -rf .next` and build again. Stop the preview server before building.
+- **The enrolment screen used to change the secret under you.** `/api/auth/2fa/enrol` is
+  called on every load of that screen, and it minted a NEW secret each time. Scan the QR,
+  refresh the page, and the server had silently replaced the secret your authenticator was
+  generating codes for — so every correct code came back "That code is not valid", with the
+  cause invisible from both ends. It now RESUMES a pending enrolment and returns the same
+  secret. Two e2e checks guard it. If anyone reports rejected-but-correct OTPs again, check
+  `totp_enrolled_at is null and totp_secret_encrypted is not null` first — that pattern is
+  the fingerprint of a half-finished enrolment.
 - **`restoreAdmin2fa` is faithful, which cuts both ways.** It puts back exactly what was
   there when the run started. If the admin row is ever left holding a secret from an old
   harness run, every later run restores that same useless secret and the account stays
@@ -394,7 +402,7 @@ the page itself never scrolls sideways.
 npm run check:key      # is the database key valid?
 npm run test           # 77 passing + 1 skipped, across 7 files
 npm run build && npm run check:bundle
-npm run e2e            # 101 checks against localhost
+npm run e2e            # 103 checks against localhost
 IVB_E2E_BASE_URL=https://ivb-smart-attendance.vercel.app npm run e2e
 ```
 

@@ -1,7 +1,7 @@
 import QRCode from "qrcode";
 
 import { currentSession } from "@/lib/auth/context";
-import { createEnrolment } from "@/lib/auth/totp";
+import { createEnrolment, resumeEnrolment } from "@/lib/auth/totp";
 import { hashSecret } from "@/lib/crypto";
 import { newRecoveryCodes, normaliseRecoveryCode } from "@/lib/crypto";
 import { fail, json, route } from "@/lib/http";
@@ -33,7 +33,7 @@ export const POST = route(async () => {
 
   const { data: credential } = await client
     .from("auth_credentials")
-    .select("totp_enrolled_at")
+    .select("totp_enrolled_at, totp_secret_encrypted")
     .eq("principal_type", "faculty")
     .eq("principal_id", session.principal_id)
     .maybeSingle();
@@ -44,7 +44,22 @@ export const POST = route(async () => {
     return fail(409, "ALREADY_ENROLLED", "This account is already enrolled. Ask another administrator to reset it.");
   }
 
-  const enrolment = createEnrolment(session.profile.email);
+  // RESUME rather than restart when an enrolment is already part-way through.
+  //
+  // This endpoint is called every time the enrolment screen loads. Minting a new secret
+  // each time meant a refresh — or simply coming back to the tab — silently replaced the
+  // secret behind the QR the admin had already scanned. Their authenticator then produced
+  // correct codes for a secret the server no longer held, and every one was rejected as
+  // "That code is not valid" with nothing explaining why.
+  //
+  // totp_enrolled_at is still null here, so nothing the admin relies on yet is at stake.
+  const pending = credential?.totp_secret_encrypted ?? null;
+  const enrolment = pending
+    ? resumeEnrolment(pending, session.profile.email)
+    : createEnrolment(session.profile.email);
+
+  // Recovery codes ARE reissued each time. They are shown exactly once, on this response,
+  // so the set the admin can actually see has to be the set that is stored.
   const recoveryCodes = newRecoveryCodes();
   const hashedCodes = await Promise.all(
     recoveryCodes.map((code) => hashSecret(normaliseRecoveryCode(code))),
@@ -63,7 +78,7 @@ export const POST = route(async () => {
   await client.from("audit_logs").insert({
     actor_type: "faculty",
     actor_id: session.principal_id,
-    action: "TOTP_ENROLMENT_STARTED",
+    action: pending ? "TOTP_ENROLMENT_RESUMED" : "TOTP_ENROLMENT_STARTED",
     entity_type: "faculty",
     entity_id: session.principal_id,
   });

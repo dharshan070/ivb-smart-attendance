@@ -51,6 +51,32 @@ export function createEnrolment(email: string): TotpEnrolment {
 }
 
 /**
+ * Rebuild the provisioning details for an enrolment that has ALREADY been started.
+ *
+ * THE BUG THIS EXISTS TO FIX. The enrol endpoint used to mint a new secret on every call,
+ * and the enrolment screen calls it on every load. So: scan the QR, refresh the page or
+ * come back to it, and the server silently replaced the secret behind the code your phone
+ * was now generating. The authenticator showed a perfectly good code, the server compared
+ * it against a different secret, and the admin got "That code is not valid" forever with
+ * nothing anywhere explaining why.
+ *
+ * Resuming hands back the SAME secret, so the QR already scanned keeps working. It is not a
+ * new disclosure: it goes to the same pending-2FA session, for the same account, that was
+ * shown the secret a moment ago.
+ */
+export function resumeEnrolment(encryptedSecret: string, email: string): TotpEnrolment {
+  const secretBase32 = decryptSecret(byteaToBuffer(encryptedSecret));
+
+  return {
+    provisioningUri: buildTotp(secretBase32, email).toString(),
+    secretBase32,
+    // Unchanged, and deliberately re-encrypted rather than passed through: the caller
+    // writes this back, and a value that round-trips proves the column is still readable.
+    encrypted: bufferToBytea(encryptSecret(secretBase32)),
+  };
+}
+
+/**
  * Verify a six-digit code against the stored secret.
  *
  * `otpauth` compares in a fixed number of steps across the window, and a wrong code and a

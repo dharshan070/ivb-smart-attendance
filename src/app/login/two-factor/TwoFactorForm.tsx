@@ -192,9 +192,11 @@ export function TwoFactorForm() {
           type="button"
           className="text-body-md text-on-surface-variant underline-offset-4 hover:text-primary hover:underline"
           onClick={() => {
-            // Clearing this re-runs the effect above, which issues a fresh secret. Safe:
-            // enrolment is not complete until a code verifies, so nothing is invalidated
-            // that the admin was already relying on.
+            // Clearing this re-runs the effect above, which now RESUMES the pending
+            // enrolment and returns the same secret. The previous comment here claimed
+            // issuing a fresh secret was safe "because enrolment is not complete" — it was
+            // not: it invalidated the QR the admin had already scanned, and every correct
+            // code from their phone was then rejected.
             setEnrolment(null);
             setCodesSaved(false);
           }}

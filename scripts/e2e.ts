@@ -657,7 +657,7 @@ async function main() {
     .eq("principal_type", "faculty")
     .eq("principal_id", adminRow!.id);
 
-  const admin = new Session("admin");
+  let admin = new Session("admin");
   response = await admin.request("/api/auth/login", {
     method: "POST",
     body: { identifier: "admin@ivb.edu", secret: "Chalkboard-Ledger-2026" },
@@ -704,6 +704,40 @@ async function main() {
   } else {
     // Already enrolled from a previous run: read the secret the way the admin's phone would.
     console.log("  note  admin already enrolled; reusing the stored authenticator secret");
+  }
+
+  // ---- reloading the enrolment screen must not move the goalposts ----------
+  //
+  // THE BUG THIS GUARDS. /api/auth/2fa/enrol is called every time the enrolment screen
+  // loads, and it used to mint a new secret each time. Scan the QR, refresh the page, and
+  // the server had silently replaced the secret behind the code your phone was generating.
+  // Every correct code was then rejected as "That code is not valid", with the real cause
+  // invisible from either end.
+  if (needsEnrolment && totpSecret) {
+    const again = await admin.request("/api/auth/2fa/enrol", { method: "POST" });
+    const secondSecret = String(again.body.secret ?? "");
+
+    check(
+      "reloading the enrolment screen resumes it — the QR already scanned still works",
+      secondSecret === totpSecret,
+      secondSecret === totpSecret ? "same secret returned" : "SECRET CHANGED between calls",
+    );
+
+    const stillGood = new TOTP({ secret: Secret.fromBase32(totpSecret), digits: 6, period: 30 }).generate();
+    const proof = await admin.request("/api/auth/2fa/verify", { method: "POST", body: { code: stillGood } });
+    check(
+      "  ...and a code from the FIRST QR is accepted after that reload",
+      proof.body.status === "OK" || proof.body.landing_route === "/admin",
+      String(proof.body.status),
+    );
+
+    // That verify promoted the session, so re-open a pending one for the checks below.
+    const fresh = new Session("admin");
+    await fresh.request("/api/auth/login", {
+      method: "POST",
+      body: { identifier: "admin@ivb.edu", secret: "Chalkboard-Ledger-2026" },
+    });
+    admin = fresh;
   }
 
   if (totpSecret) {
