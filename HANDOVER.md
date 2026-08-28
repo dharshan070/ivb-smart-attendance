@@ -28,6 +28,7 @@ Done on 2026-08-26, so do not redo them:
   enforced**, so nothing on the settings screen is a placeholder any more.
 - **Task 8 — the acceptance tests.** `tests/acceptance.test.ts`. Written from CLAUDE.md,
   because the document that was supposed to define them is not in this repo.
+- **Phase 8 — the mobile pass.** The staff shell was unusable on a phone. See below.
 - **The admin 2FA "invalid OTP" report is diagnosed and fixed.** See *Two-factor
   authentication* below — the TOTP maths was never wrong, and `npm run e2e` was the thing
   breaking authenticators.
@@ -65,7 +66,7 @@ The full original spec is `ivb-smart-attendance.prompt.json`.
 | --- | --- |
 | 0–6 | ✅ Done, deployed, tested against the live site |
 | 7 — face verification + device binding | ✅ Built and tested. **Not switchable on** until the DPDP question below is answered |
-| 8 — final hardening, mobile checks | ⬜ Partly done (rate limits ✅, secret scan ✅, 360px ✅) |
+| 8 — final hardening, mobile checks | 🟡 Rate limits ✅, secret scan ✅, 360px ✅ **(staff shell fixed — see below)**. Remaining: deploy |
 
 ### Phase 7, precisely
 
@@ -289,6 +290,26 @@ from CLAUDE.md** rather than left undone — see `tests/acceptance.test.ts`, whi
 the top. If `IVBPHASE7FACEPROMPT.md` ever turns up, diff §11 against that file; the one
 case known to be missing is the face-identity test, which is present but skipped.
 
+### The 360px claim was wrong for staff
+
+The phase table used to say 360px was done. Measured at 360px, `/admin/*` and `/faculty/*`
+gave the page **104 pixels**: `SideNav` was a fixed 256px column with no responsive
+behaviour, and twenty elements per screen were clipped rather than scrolled. Students never
+saw it — their shell was built mobile-first from the start, with a top bar and a bottom nav.
+Staff got the desktop one and nobody had opened it on a phone.
+
+Fixed: below `lg` the sidebar is an off-canvas drawer behind a menu button, with a backdrop,
+Escape to close, and closing on navigation. From `lg` up it is the same static column it
+always was — verified unchanged at 1280px. `main` went from 104px to the full 360.
+
+Two smaller things the same pass found, both in the STUDENT shell: the third bottom-nav item
+was clipped by 7px because every item demanded `px-lg`, and sign-out was a 36px tap target.
+Items now share the width with `flex-1`; sign-out is 44px.
+
+**`/admin/reports` looks like it overflows and does not** — the register table is 721px wide
+inside a container with `overflow-x: auto`. That is the right pattern for a wide table, and
+the page itself never scrolls sideways.
+
 ### Still owed by the human
 
 1. **Face++ vs self-hosted** — the DPDP question above.
@@ -341,6 +362,11 @@ case known to be missing is the face-identity test, which is present but skipped
 - **The constant-time login check is timing-based, and flaky on a loaded machine.** It
   compares medians against a 40% budget; under load both inflate and diverge past it (seen:
   2511ms vs 1043ms, then 813ms vs 730ms on a re-run). Re-run once before believing it.
+- **CSS transitions do not advance in the agent Browser pane while it is hidden.** Every
+  measurement of an animating element returns its START value, indefinitely. This cost real
+  time in the Phase 8 pass: a drawer that worked was measured as broken three times, and a
+  wrong diagnosis (Tailwind v4 `--tw-translate-x` staleness) got written and then withdrawn.
+  To measure an animated element here, set `style.transition = "none"` first.
 - **`next build` fails with `EPERM ... unlink '.next/server/app/...'`** when a dev server
   has been running, because the folder sits in OneDrive and stays locked after the process
   goes. `rm -rf .next` and build again. Stop the preview server before building.

@@ -11,7 +11,7 @@ export default async function FacultyLayout({ children }: LayoutProps<"/faculty"
   const staff = await requireStaffPage();
 
   return (
-    <div className="font-body flex h-dvh overflow-hidden">
+    <div className="font-body flex min-h-dvh flex-col lg:h-dvh lg:flex-row lg:overflow-hidden">
       {/* Capabilities come from THIS request's resolution. Revoke one and the "Admin
           tools" group loses that entry on the teacher's very next page load. */}
       <SideNav
@@ -24,7 +24,7 @@ export default async function FacultyLayout({ children }: LayoutProps<"/faculty"
           department: staff.profile.department,
         }}
       />
-      <main className="flex flex-1 flex-col gap-lg overflow-y-auto bg-surface p-margin md:p-xl">
+      <main className="flex flex-1 flex-col gap-lg bg-surface p-margin md:p-xl lg:overflow-y-auto">
         {children}
       </main>
     </div>

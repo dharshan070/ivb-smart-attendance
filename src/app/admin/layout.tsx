@@ -31,7 +31,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
   ];
 
   return (
-    <div className="font-body flex h-dvh overflow-hidden">
+    <div className="font-body flex min-h-dvh flex-col lg:h-dvh lg:flex-row lg:overflow-hidden">
       <SideNav
         items={items}
         capabilities={admin.capabilities}
@@ -42,7 +42,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
           department: admin.profile.department,
         }}
       />
-      <main className="flex flex-1 flex-col gap-lg overflow-y-auto bg-surface p-margin md:p-xl">
+      <main className="flex flex-1 flex-col gap-lg bg-surface p-margin md:p-xl lg:overflow-y-auto">
         {children}
       </main>
     </div>

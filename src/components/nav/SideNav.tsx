@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 
 import { Wordmark } from "@/components/brand";
 import { cx, Icon } from "@/components/ui";
@@ -25,6 +26,12 @@ export interface NavItem {
  *
  * Rendering is all this does. Each screen behind these links re-checks the capability
  * server-side; hiding a link has never been an access control.
+ *
+ * ON PHONES it is a drawer, not a column. A fixed 256px sidebar on a 360px screen leaves
+ * 104px for the page — which is what this was doing to every staff screen, admin and
+ * faculty alike, until Phase 8 measured it. Students never saw this: their shell was built
+ * mobile-first from the start. Staff got the desktop one and nobody had opened it on a
+ * phone.
  */
 export function SideNav({
   items,
@@ -40,6 +47,17 @@ export function SideNav({
   const pathname = usePathname();
   const router = useRouter();
   const adminScreens = grantedAdminScreens(capabilities);
+  const [open, setOpen] = useState(false);
+
+  // Escape closes it, like every other overlay a person has used.
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open]);
 
   // A base-role admin's own dashboard IS the admin dashboard; they do not get a second
   // "Admin tools" heading listing what they already have in front of them.
@@ -52,7 +70,41 @@ export function SideNav({
   }
 
   return (
-    <nav className="flex h-dvh w-64 shrink-0 flex-col gap-xs border-r border-hairline bg-surface-container-low py-md">
+    <>
+      {/* The phone header. Hidden from lg up, where the column is always there. */}
+      <header className="sticky top-0 z-40 flex h-16 w-full shrink-0 items-center gap-sm border-b border-hairline bg-background px-md lg:hidden">
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          aria-label="Open the menu"
+          aria-expanded={open}
+          aria-controls="staff-nav"
+          className="flex h-10 w-10 items-center justify-center rounded-control border border-hairline text-on-surface-variant transition-colors hover:border-primary hover:text-primary"
+        >
+          <Icon name="menu" size={22} />
+        </button>
+        <Wordmark size="sm" />
+      </header>
+
+      {/* Tapping away closes it. Rendered only while open so it never eats a desktop click. */}
+      {open && (
+        <button
+          type="button"
+          aria-label="Close the menu"
+          onClick={() => setOpen(false)}
+          className="fixed inset-0 z-40 bg-background/70 lg:hidden"
+        />
+      )}
+
+      <nav
+        id="staff-nav"
+        className={cx(
+          "fixed inset-y-0 left-0 z-50 flex w-64 shrink-0 flex-col gap-xs border-r border-hairline bg-surface-container-low py-md transition-transform duration-200",
+          // From lg up it is an ordinary column again, and the transform is irrelevant.
+          "lg:static lg:h-dvh lg:translate-x-0",
+          open ? "translate-x-0" : "-translate-x-full",
+        )}
+      >
       <div className="px-margin pb-md">
         <Wordmark size="md" />
         <span className="mt-1 block text-body-md text-on-surface-variant">Smart Attendance</span>
@@ -63,7 +115,7 @@ export function SideNav({
           item.built === false ? (
             <NotBuiltYet key={item.href} label={item.label} icon={item.icon} />
           ) : (
-            <NavLink key={item.href} item={item} active={isActive(pathname, item.href)} />
+            <NavLink key={item.href} item={item} active={isActive(pathname, item.href)} onNavigate={() => setOpen(false)} />
           ),
         )}
 
@@ -79,6 +131,7 @@ export function SideNav({
                   key={screen.href}
                   item={{ href: screen.href, label: screen.label, icon: screen.icon }}
                   active={isActive(pathname, screen.href)}
+                  onNavigate={() => setOpen(false)}
                 />
               ) : (
                 <NotBuiltYet key={screen.href} label={screen.label} icon={screen.icon} />
@@ -110,7 +163,8 @@ export function SideNav({
           </div>
         </div>
       </div>
-    </nav>
+      </nav>
+    </>
   );
 }
 
@@ -138,10 +192,22 @@ function NotBuiltYet({ label, icon }: { label: string; icon: string }) {
   );
 }
 
-function NavLink({ item, active }: { item: NavItem; active: boolean }) {
+function NavLink({
+  item,
+  active,
+  onNavigate,
+}: {
+  item: NavItem;
+  active: boolean;
+  onNavigate?: () => void;
+}) {
   return (
     <Link
       href={item.href}
+      // Tapping a link inside the drawer navigates; leaving the drawer covering the page it
+      // just opened would make every staff screen feel broken on a phone. Done here, on the
+      // event, rather than in an effect watching the pathname.
+      onClick={onNavigate}
       className={cx(
         "flex items-center gap-3 px-margin py-2 transition-colors duration-150",
         active

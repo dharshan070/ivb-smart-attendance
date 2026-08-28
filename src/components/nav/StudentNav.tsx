@@ -40,7 +40,7 @@ export function StudentTopBar({ name }: { name: string }) {
           type="button"
           onClick={logout}
           aria-label="Sign out"
-          className="flex h-9 w-9 items-center justify-center rounded-full border border-hairline text-on-surface-variant transition-colors hover:border-primary hover:text-primary"
+          className="flex h-11 w-11 items-center justify-center rounded-full border border-hairline text-on-surface-variant transition-colors hover:border-primary hover:text-primary"
         >
           <Icon name="logout" size={18} />
         </button>
@@ -62,7 +62,7 @@ export function StudentBottomNav() {
             href={item.href}
             aria-current={active ? "page" : undefined}
             className={cx(
-              "flex flex-col items-center justify-center rounded-lg px-lg py-xs transition-transform duration-150 active:scale-95",
+              "flex flex-1 flex-col items-center justify-center rounded-lg px-sm py-sm transition-transform duration-150 active:scale-95",
               active
                 ? "bg-secondary-container text-on-secondary"
                 : "text-on-surface-variant hover:bg-surface-bright",
