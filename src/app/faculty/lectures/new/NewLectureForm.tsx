@@ -18,7 +18,13 @@ import { DISPLAY_TIME_ZONE, formatDuration, localInputToInstant } from "@/lib/ti
  * graded on is always computed by countable_seconds() in the database; this never becomes
  * a stored number, and the register will not consult it.
  */
-export function NewLectureForm({ campusNetworkReady }: { campusNetworkReady: boolean }) {
+export function NewLectureForm({
+  campusNetworkReady,
+  faceReady,
+}: {
+  campusNetworkReady: boolean;
+  faceReady: boolean;
+}) {
   const router = useRouter();
 
   const today = new Intl.DateTimeFormat("en-CA", {
@@ -37,6 +43,7 @@ export function NewLectureForm({ campusNetworkReady }: { campusNetworkReady: boo
   const [lunchEndLocal, setLunchEndLocal] = useState(`${today}T14:00`);
   const [threshold, setThreshold] = useState(75);
   const [requireNetwork, setRequireNetwork] = useState(false);
+  const [requireFace, setRequireFace] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -87,6 +94,7 @@ export function NewLectureForm({ campusNetworkReady }: { campusNetworkReady: boo
           lunch_end_at: hasLunch ? localInputToInstant(lunchEndLocal) : null,
           attendance_threshold: threshold,
           require_network_verification: requireNetwork,
+          require_face_verification: requireFace,
         }),
       });
       const body = (await response.json()) as { status?: string; id?: string; message?: string };
@@ -302,14 +310,46 @@ export function NewLectureForm({ campusNetworkReady }: { campusNetworkReady: boo
             </p>
           )}
 
-          {/* Rule 9: architected for, not faked. */}
-          <p className="flex items-start gap-sm text-body-md text-outline">
-            <Icon name="lock" size={16} className="mt-0.5 shrink-0" />
+          <label
+            className={cx(
+              "flex items-start gap-sm text-body-md",
+              faceReady ? "text-on-surface" : "cursor-not-allowed text-outline",
+            )}
+          >
+            <input
+              type="checkbox"
+              checked={requireFace}
+              disabled={!faceReady}
+              onChange={(event) => setRequireFace(event.target.checked)}
+              className="mt-0.5 h-4 w-4 accent-[var(--color-primary)]"
+            />
             <span>
-              Face verification · Not built yet. It is the only check that could establish that the
-              person accruing time is the registered student.
+              Require a face check
+              <span className="mt-xs block text-body-md text-on-surface-variant">
+                Asked at join, on return after a break, and at leave — never on every heartbeat.
+                It is the only check that establishes the person accruing time is the registered
+                student. Students who have not registered a face cannot join, so give the class
+                notice before you require it.
+              </span>
+              <span className="mt-xs block text-body-md text-status-paused">
+                The liveness check compares two photographs taken a moment apart. That defeats a
+                printed photo held to the lens. It does not defeat a video replay.
+              </span>
             </span>
-          </p>
+          </label>
+
+          {!faceReady && (
+            /* Rule 9: a check nothing can satisfy must not be offerable. Requiring it with no
+               provider connected fails closed and stops the whole class earning time. */
+            <p className="flex items-start gap-sm text-body-md text-status-paused">
+              <Icon name="lock" size={16} className="mt-0.5 shrink-0" />
+              <span>
+                No face verification provider is connected, so this cannot be required — it would
+                stop every student from earning time. An administrator connects one by setting
+                IVB_FACE_PROVIDER.
+              </span>
+            </p>
+          )}
         </CardBody>
       </Card>
 

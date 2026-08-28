@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { requireStaffPage } from "@/lib/auth/context";
 import { serviceClient } from "@/lib/supabase/service";
+import { isFaceEnabled } from "@/lib/verification/face/provider";
 import { NewLectureForm } from "@/app/faculty/lectures/new/NewLectureForm";
 
 export const metadata: Metadata = { title: "New lecture · IVB Smart Attendance" };
@@ -27,7 +28,10 @@ export default async function NewLecturePage() {
         </p>
       </header>
 
-      <NewLectureForm campusNetworkReady={(count ?? 0) > 0} />
+      {/* Whether a face provider is connected at all. Offering the switch without one
+          would let a lecture require a check nothing can satisfy, which fails closed and
+          stops every student earning time. */}
+      <NewLectureForm campusNetworkReady={(count ?? 0) > 0} faceReady={isFaceEnabled()} />
     </>
   );
 }
