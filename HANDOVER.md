@@ -26,6 +26,8 @@ Done on 2026-08-26, so do not redo them:
 - **Task 6 — the camera wired into punch-in, resume and punch-out.** See below.
 - **Task 7 — mobile-only enforcement.** See below. **Every switch in `app_settings` is now
   enforced**, so nothing on the settings screen is a placeholder any more.
+- **Everything through `2973112` is deployed.** The slow-site fix (functions moved from
+  Virginia to Mumbai, next to the database) is live; TTFB went from 0.66-12s to 0.27-1.2s.
 - **Task 8 — the acceptance tests.** `tests/acceptance.test.ts`. Written from CLAUDE.md,
   because the document that was supposed to define them is not in this repo.
 - **Phase 8 — the mobile pass.** The staff shell was unusable on a phone. See below.
@@ -33,7 +35,11 @@ Done on 2026-08-26, so do not redo them:
   authentication* below — the TOTP maths was never wrong, and `npm run e2e` was the thing
   breaking authenticators.
 
-**Phase 7 has nothing buildable left in it.** Read *Production status* immediately below
+**The next task is NATIVE BACKGROUND ATTENDANCE — see the section directly below.** It has
+not been started, there is no native code in this repository yet, and it opens with a STOP
+condition that must be resolved before any code is written.
+
+**Phase 7 has nothing buildable left in it.** Read *Production status* further down
 before anything else — the Face++ provider is now switched ON in production, which changes
 what the DPDP question means from a decision to be made into a decision already taken.
 
@@ -46,6 +52,130 @@ transcripts.** The `sb_secret_` key is individually revocable on the API Keys pa
 touching campusforge — rotate it, update `.env.local` and Vercel, delete the old one. The
 legacy `service_role` JWT from earlier is also still valid and still unrevoked; see the
 "still owed" list below.
+
+---
+
+## ▶ NEXT TASK — native background attendance (locked screen)
+
+**Start a new chat with: "Read HANDOVER.md and start the native background attendance task."**
+
+This is the next piece of work and it has not been started. Nothing in this repository is
+native today — it is a Next.js web app, with no `android/`, no `ios/`, no Capacitor config.
+
+### What was asked for, in full
+
+Real-world behaviour, not a demo. Specifically **not** a fake background timer, and **not** a
+WebView JavaScript timer dressed up as a background service.
+
+- Implement attendance background execution in the **native Android/iOS layer**, and
+  **without using a Nativine background plugin**.
+- **First inspect whether Nativine permits custom native Android and iOS code. If it does
+  not, STOP and say so rather than pretending the requirement can be met.**
+- Android: the correct native mechanism for reliable locked-screen attendance, including a
+  Foreground Service if required.
+- iOS: only Apple-supported background execution. Do not claim a continuous heartbeat is
+  guaranteed if iOS does not permit one.
+- The server stays authoritative for attendance.
+
+**Android — required behaviour.** Valid session starts → face verification passes → native
+service starts → phone locks → heartbeat continues natively → server validates every
+heartbeat → network loss creates no fake attendance → reconciliation on reconnect →
+punch-out stops the service → lecture expiry stops it → invalid/expired session stops it →
+if Android kills the service the server must NOT assume attendance continued → reopening
+the app reconciles with real server state → **device reboot must not auto-restart an old
+attendance session.**
+
+**Android — security.** No service-role key in the APK. No Face++ credentials in the APK.
+No client-controlled duration. No client timestamp used as proof. No bypass of device
+binding. No bypass of face verification. No attendance without a valid server-side session.
+
+**iOS.** Determine the strongest Apple-supported mechanism, document its limits honestly,
+build no fake continuous timer. If a locked-screen heartbeat is impossible, use best-effort
+background reconciliation and make the server enforce the limit safely.
+
+**Web.** The browser version keeps working unchanged, Screen Wake Lock stays for browser
+sessions, native background activates only inside the native app. **Do not break the web.**
+
+**Bridge.** Secure, minimal: the native layer receives only what it needs to manage the
+current authenticated attendance session, and never a server secret.
+
+**Server.** Keep calculations server-authoritative. Keep `last_heartbeat_at` and the
+existing grace/session rules. A heartbeat must prove a currently valid authenticated
+session exists. Never accept an arbitrary client timestamp to manufacture duration.
+
+**Fifteen real-world failure tests** — screen lock, unlock, backgrounding, internet loss,
+internet restore, service termination, app force-close, lecture expiry, punch-out, session
+expiry, device reboot, duplicate heartbeat, replay of an old heartbeat, invalid auth, and
+submission after the session is no longer valid. **Passing unit tests does not mean done.**
+A real-device test plan is required for a physical Android phone and a physical iPhone.
+
+Deliver a **technical plan first**, after inspecting the project and Nativine's current
+documentation. Do NOT deploy. Do NOT touch production environment variables. Do NOT modify
+real student or admin accounts.
+
+### What I checked before running out of room
+
+**Nativine is real, and it is a hosted website-to-app wrapper** — <https://nativine.com/>.
+You give it a URL and it produces an APK/AAB/IPA. Its marketing describes 110+ native SDK
+plugins, a large JavaScript-to-native bridge, and "native hybrid code injection".
+
+⚠️ **This is exactly where the STOP condition bites, so resolve it FIRST.** The task forbids
+using a Nativine background plugin, and asks for custom native background execution. A
+Foreground Service is custom Kotlin: a service class, a persistent notification, a
+`START_STICKY` policy, a boot receiver that deliberately does nothing, WorkManager for
+reconciliation. So the question to answer from Nativine's own documentation, before writing
+anything:
+
+1. Can you export or edit the generated Android/iOS project, or add your own Kotlin/Swift
+   source files and a `AndroidManifest.xml` service declaration?
+2. If not — is there any custom-native escape hatch that is not a "background plugin"?
+3. If neither, **the requirement cannot be met on Nativine.** Say so plainly and put the
+   alternatives in front of the user: Capacitor (custom native plugins are first-class and
+   the web app is unchanged), or a thin purpose-built native shell. Do not substitute a
+   plugin and call it native code.
+
+**The server side already satisfies several of the requirements.** Worth knowing before
+designing anything, because it removes work:
+
+- **"If Android kills the service, the server must not assume attendance continued" is
+  ALREADY TRUE.** Rule 3: `effective_interval_end = COALESCE(end_time, last_heartbeat_at)`.
+  The server only ever credits up to the last confirmed heartbeat, so a killed service
+  simply stops earning. Nothing new is needed for that — do not "fix" it.
+- The sweeper (`ivb_sweep_stale_intervals`, pg_cron, every minute) closes stale intervals
+  for clean state, not for correctness.
+- `ivb_heartbeat` is PL/pgSQL, one transaction, and uses Postgres's clock. A client clock is
+  accepted for AUDIT ONLY and records a `CLOCK_SKEW` event — "no client timestamp as proof"
+  is already how it works.
+- Heartbeat period **30s**, grace window **90s**, `POST /api/attendance/heartbeat`.
+- Auth is an httpOnly, opaque session cookie resolved by `ivb_resolve_session` on every
+  request. Device binding (`ivb_check_student_device`) and face validity
+  (`ivb_face_check_valid`) are already enforced server-side.
+
+So the bridge problem is narrower than it looks: **the native layer needs to make an
+authenticated heartbeat, which means it needs the session cookie and nothing else.** Design
+that carefully — and note `npm run check:bundle` guards the *web* bundle only. An APK is a
+different artifact and needs its own secret scan.
+
+**iOS, honestly.** There is no Foreground Service equivalent. `BGAppRefreshTask` and
+`BGProcessingTask` are opportunistic, OS-scheduled, and measured in minutes to hours. Silent
+push is rate-limited and not guaranteed. Using the audio or location background modes purely
+to keep a timer alive is an App Store rejection risk and would be a fake background service
+by another name. **The likely honest conclusion is that a continuous locked-screen heartbeat
+is not possible on iOS**, and the deliverable there is best-effort reconciliation plus a
+server that already fails safe. If so, say it — and flag the fairness consequence, because
+iPhone students would earn less attendance than Android students for the same attendance.
+
+**Do not lose sight of the alternative.** `IT-REQUIREMENTS.md` still says the true thing:
+Wi-Fi controller presence is *"the only thing that can make attendance survive a locked
+phone"* — and unlike a native app it works on both platforms, needs nothing installed, and
+is unaffected by the OS killing anything. It is blocked on one question to College IT that
+has been outstanding for the whole project. A native Android service is a real improvement
+for Android users; the Wi-Fi route is the actual solution. Ideally pursue both.
+
+**What the web app already does on lock, so it is not rebuilt:** Screen Wake Lock is
+requested in `LiveSession.tsx` and re-acquired on visibility change, and
+`KeepScreenOpenNotice` tells students plainly that a locked phone stops earning time. Time
+already earned is never lost — locking costs at most the 90-second grace window.
 
 ---
 
