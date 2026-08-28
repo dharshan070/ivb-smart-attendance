@@ -26,12 +26,15 @@ Done on 2026-08-26, so do not redo them:
 - **Task 6 — the camera wired into punch-in, resume and punch-out.** See below.
 - **Task 7 — mobile-only enforcement.** See below. **Every switch in `app_settings` is now
   enforced**, so nothing on the settings screen is a placeholder any more.
+- **Task 8 — the acceptance tests.** `tests/acceptance.test.ts`. Written from CLAUDE.md,
+  because the document that was supposed to define them is not in this repo.
 - **The admin 2FA "invalid OTP" report is diagnosed and fixed.** See *Two-factor
   authentication* below — the TOTP maths was never wrong, and `npm run e2e` was the thing
   breaking authenticators.
 
-The next thing to do is the acceptance tests — and read **Missing from the repo** first,
-because the document that defines them is not here.
+**Phase 7 has nothing buildable left in it.** What remains is a decision, not a commit:
+the Face++ / DPDP question below. Until somebody answers it, `IVB_FACE_PROVIDER` stays
+`none` and the one acceptance test that matters most stays skipped.
 
 ⚠️ **Only run ONE agent session against this folder.** Two sessions collided on
 2026-08-26 and corrupted `.env.local` — a comment lost its `#` and the Face++ keys were
@@ -61,7 +64,7 @@ The full original spec is `ivb-smart-attendance.prompt.json`.
 | Phase | State |
 | --- | --- |
 | 0–6 | ✅ Done, deployed, tested against the live site |
-| 7 — face verification + device binding | 🟡 **In progress — this is where you are** |
+| 7 — face verification + device binding | ✅ Built and tested. **Not switchable on** until the DPDP question below is answered |
 | 8 — final hardening, mobile checks | ⬜ Partly done (rate limits ✅, secret scan ✅, 360px ✅) |
 
 ### Phase 7, precisely
@@ -178,6 +181,25 @@ The full original spec is `ivb-smart-attendance.prompt.json`.
 
   Migration 36 makes `MOBILE_ONLY_REFUSED` recordable and uncountable — the same bargain
   migration 34 struck for `DEVICE_NOT_BOUND`
+- **The acceptance suite** — `tests/acceptance.test.ts`, checking the ten rules as
+  properties of the whole system rather than of a list somebody remembered to update.
+
+  It found one real gap while being written. The RLS leak test in `engine.test.ts` names
+  **eight** tables from phases 0-6; six Phase 7 tables had been added since without joining
+  it, including `face_templates` and `student_devices`. They were not actually leaking —
+  deny-all was on — but nothing was checking. The new version **discovers** IVB's tables
+  from the catalogue (migration 37) and asserts deny-all and no-leak over all of them, so
+  the next table is covered on the day it is created.
+
+  Also covered: `countable_seconds` defined exactly once and not reimplemented in
+  TypeScript, every `built: true` admin screen having a page on disk, every capability the
+  nav offers existing in the database, no naive `timestamp` columns, and nothing formatting
+  a date without `DISPLAY_TIME_ZONE`.
+
+  ⚠️ **One test is skipped, deliberately and visibly**: *punch-in with a different
+  person's face fails*. It cannot run without a provider and it cannot be faked — a stub
+  returning "no match" would assert the stub, and one returning "match" would be the most
+  dangerous file in the repository. The test names itself, says why, and says what to do
 
 **Not done — the next tasks, roughly in order:**
 
@@ -262,8 +284,10 @@ attachments and did not survive the session:
 - `IVBPHASE7FACEPROMPT.md` — §11 held the Phase 7 acceptance tests
 - `ivb-smart-attendance.prompt.json` — CLAUDE.md calls this "the full specification"
 
-Nothing depends on them at runtime, but task 6 above cannot be checked off against a
-document nobody can read. Either dig them out or write the acceptance tests fresh.
+Nothing depends on them at runtime. The acceptance tests were therefore **written fresh
+from CLAUDE.md** rather than left undone — see `tests/acceptance.test.ts`, which says so at
+the top. If `IVBPHASE7FACEPROMPT.md` ever turns up, diff §11 against that file; the one
+case known to be missing is the face-identity test, which is present but skipped.
 
 ### Still owed by the human
 
@@ -342,7 +366,7 @@ document nobody can read. Either dig them out or write the acceptance tests fres
 
 ```bash
 npm run check:key      # is the database key valid?
-npm run test           # 65 vitest cases across 6 files
+npm run test           # 77 passing + 1 skipped, across 7 files
 npm run build && npm run check:bundle
 npm run e2e            # 101 checks against localhost
 IVB_E2E_BASE_URL=https://ivb-smart-attendance.vercel.app npm run e2e
