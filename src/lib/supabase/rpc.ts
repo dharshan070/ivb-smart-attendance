@@ -289,6 +289,24 @@ interface RpcMap extends AdminRpcMap {
       message?: string;
     };
   };
+  ivb_upcoming_lectures: {
+    args: { p_student_id: string };
+    returns: { lectures: UpcomingLecture[] };
+  };
+  ivb_override_attendance: {
+    args: {
+      p_actor_id: string;
+      p_lecture_id: string;
+      p_student_id: string;
+      p_result: "PRESENT" | "HALF_DAY" | "ABSENT";
+      p_reason: string;
+    };
+    returns: { ok: boolean; id?: string; result?: string; error?: string; message?: string };
+  };
+  ivb_lecture_overrides: {
+    args: { p_actor_id: string; p_lecture_id: string };
+    returns: { ok: boolean; error?: string; overrides?: AttendanceOverride[] };
+  };
   ivb_may_manage_networks: {
     args: { p_actor_id: string };
     returns: boolean;
@@ -556,6 +574,37 @@ export interface AppSetting {
   updated_at: string;
   /** The administrator's name, or null when it is still the seeded default. */
   updated_by: string | null;
+}
+
+/** A lecture a student can see coming. Read-only — seeing one is not joining one. */
+export interface UpcomingLecture {
+  id: string;
+  title: string;
+  description: string | null;
+  faculty_name: string | null;
+  start_at: string;
+  end_at: string;
+  lunch_start_at: string | null;
+  lunch_end_at: string | null;
+  status: string;
+  attendance_threshold: number;
+  require_face_verification: boolean;
+  require_network_verification: boolean;
+  countable_total_seconds: number;
+  required_seconds: number;
+  starts_in_seconds: number;
+  joined: boolean;
+}
+
+/** One faculty mark, recorded alongside the measured attendance rather than instead of it. */
+export interface AttendanceOverride {
+  student_id: string;
+  result: "PRESENT" | "HALF_DAY" | "ABSENT";
+  reason: string;
+  decided_at: string;
+  decided_by: string;
+  /** How many times this student has been marked by hand for this lecture. */
+  revisions: number;
 }
 
 export interface AllowedNetwork {

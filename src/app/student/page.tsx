@@ -6,20 +6,44 @@ import { requireStudentPage } from "@/lib/auth/context";
 import { resultTone, type AttendanceStatus } from "@/lib/status";
 import { serviceClient } from "@/lib/supabase/service";
 import { rpc } from "@/lib/supabase/rpc";
-import { formatDateShort, formatDuration, formatTimeRange } from "@/lib/time";
+import { formatDateShort, formatDuration, formatTimeRange, formatTimestamp } from "@/lib/time";
 
 export const dynamic = "force-dynamic";
 
+/**
+ * "In 20 min", "Tomorrow", "Starting now".
+ *
+ * Rounded deliberately. A student needs to know whether to set off, not a countdown to the
+ * second — and the exact instant is printed directly beneath it anyway.
+ */
+function startsIn(seconds: number): string {
+  if (seconds <= 60) return "Starting now";
+
+  const minutes = Math.round(seconds / 60);
+  if (minutes < 60) return `In ${minutes} min`;
+
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return `In ${hours} h`;
+
+  const days = Math.round(hours / 24);
+  return days === 1 ? "Tomorrow" : `In ${days} days`;
+}
+
 export default async function StudentHome() {
+
   const student = await requireStudentPage();
   const client = serviceClient();
   const { profile } = student;
 
-  const [{ lecture }, summary, history] = await Promise.all([
+  const [{ lecture }, summary, history, upcoming] = await Promise.all([
     rpc(client, "ivb_active_lecture", { p_student_id: student.studentId }),
     rpc(client, "ivb_student_summary", { p_student_id: student.studentId }),
     rpc(client, "ivb_student_history", { p_student_id: student.studentId }),
+    rpc(client, "ivb_upcoming_lectures", { p_student_id: student.studentId }),
   ]);
+
+  // The live one has its own card above; listing it twice would just be noise.
+  const scheduled = (upcoming.lectures ?? []).filter((entry) => entry.id !== lecture?.id);
 
   const liveEntry = lecture ? history.find((entry) => entry.lecture_id === lecture.id) : undefined;
 
@@ -105,7 +129,67 @@ export default async function StudentHome() {
         />
       )}
 
+      {/* ---- What is coming ---- */}
+      {scheduled.length > 0 && (
+        <section className="flex flex-col gap-md">
+          <StatLabel>
+            <Icon name="event_upcoming" size={16} />
+            Coming up
+          </StatLabel>
+
+          <Card>
+            <CardBody className="p-0">
+              {scheduled.map((entry) => (
+                <div
+                  key={entry.id}
+                  className="flex flex-col gap-xs border-b border-hairline px-md py-sm last:border-b-0"
+                >
+                  <div className="flex items-start justify-between gap-md">
+                    <span className="min-w-0 text-body-md text-on-surface">{entry.title}</span>
+                    {entry.status === "SCHEDULED" ? (
+                      <TonePill tone="idle" label={startsIn(entry.starts_in_seconds)} />
+                    ) : (
+                      <TonePill tone="counting" label="Running" />
+                    )}
+                  </div>
+
+                  {/* The two times a student actually needs: when to be there, and how long
+                      they have to stay to be counted. Both derived on the server. */}
+                  <Data className="text-label-caps text-on-surface-variant">
+                    {formatTimestamp(entry.start_at)}
+                  </Data>
+
+                  <span className="text-body-md text-on-surface-variant">
+                    {entry.faculty_name ? entry.faculty_name + " · " : ""}
+                    Stay {formatDuration(entry.required_seconds)} of{" "}
+                    {formatDuration(entry.countable_total_seconds)} to be marked present
+                  </span>
+
+                  {(entry.require_face_verification || entry.require_network_verification) && (
+                    <span className="flex flex-wrap items-center gap-sm text-body-md text-status-paused">
+                      {entry.require_face_verification && (
+                        <span className="flex items-center gap-xs">
+                          <Icon name="face" size={14} />
+                          Face check — register yours before this starts
+                        </span>
+                      )}
+                      {entry.require_network_verification && (
+                        <span className="flex items-center gap-xs">
+                          <Icon name="lan" size={14} />
+                          College network only
+                        </span>
+                      )}
+                    </span>
+                  )}
+                </div>
+              ))}
+            </CardBody>
+          </Card>
+        </section>
+      )}
+
       {/* ---- Headline figures ---- */}
+
       <section className="grid grid-cols-2 gap-sm">
         <Card>
           <CardBody className="flex flex-col gap-xs">

@@ -188,6 +188,61 @@ export type Database = {
           },
         ]
       }
+      attendance_overrides: {
+        Row: {
+          decided_at: string
+          decided_by: string
+          guest_lecture_id: string
+          id: string
+          reason: string
+          result: string
+          seq: number
+          student_id: string
+        }
+        Insert: {
+          decided_at?: string
+          decided_by: string
+          guest_lecture_id: string
+          id?: string
+          reason: string
+          result: string
+          seq?: number
+          student_id: string
+        }
+        Update: {
+          decided_at?: string
+          decided_by?: string
+          guest_lecture_id?: string
+          id?: string
+          reason?: string
+          result?: string
+          seq?: number
+          student_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "attendance_overrides_decided_by_fkey"
+            columns: ["decided_by"]
+            isOneToOne: false
+            referencedRelation: "faculty"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "attendance_overrides_guest_lecture_id_fkey"
+            columns: ["guest_lecture_id"]
+            isOneToOne: false
+            referencedRelation: "guest_lectures"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "attendance_overrides_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       attendance_sessions: {
         Row: {
           attendance_percentage: number
@@ -1292,6 +1347,7 @@ export type Database = {
         Returns: Json
       }
       ivb_faculty_lectures: { Args: { p_actor_id: string }; Returns: Json }
+      ivb_function_count: { Args: { p_name: string }; Returns: number }
       ivb_get_setting: { Args: { p_key: string }; Returns: Json }
       ivb_grace_window_seconds: { Args: never; Returns: number }
       ivb_heartbeat: {
@@ -1308,6 +1364,10 @@ export type Database = {
         Returns: Json
       }
       ivb_ip_on_campus: { Args: { p_ip: string }; Returns: Json }
+      ivb_lecture_overrides: {
+        Args: { p_actor_id: string; p_lecture_id: string }
+        Returns: Json
+      }
       ivb_lecture_register: {
         Args: { p_actor_id: string; p_lecture_id: string }
         Returns: Json
@@ -1354,10 +1414,37 @@ export type Database = {
         Returns: boolean
       }
       ivb_may_view_audit: { Args: { p_actor_id: string }; Returns: boolean }
+      ivb_naive_timestamp_columns: {
+        Args: never
+        Returns: {
+          column_type: string
+          qualified: string
+        }[]
+      }
       ivb_normalise_ip: { Args: { p_ip: string }; Returns: unknown }
+      ivb_override_attendance: {
+        Args: {
+          p_actor_id: string
+          p_lecture_id: string
+          p_reason: string
+          p_result: string
+          p_student_id: string
+        }
+        Returns: Json
+      }
       ivb_promote_session: {
         Args: { p_token_hash: string; p_ttl_minutes: number }
         Returns: boolean
+      }
+      ivb_prune_operational_rows: { Args: never; Returns: Json }
+      ivb_public_tables: {
+        Args: never
+        Returns: {
+          policies: number
+          rls_enabled: boolean
+          rls_forced: boolean
+          table_name: string
+        }[]
       }
       ivb_punch_in: {
         Args: {
@@ -1373,36 +1460,21 @@ export type Database = {
         Args: { p_lecture_id: string; p_student_id: string }
         Returns: Json
       }
-      ivb_record_face_check:
-        | {
-            Args: {
-              p_lecture_id: string
-              p_liveness_score: number
-              p_match_score: number
-              p_model_version: string
-              p_occasion: string
-              p_provider: string
-              p_reason: string
-              p_status: string
-              p_student_id: string
-            }
-            Returns: Json
-          }
-        | {
-            Args: {
-              p_lecture_id: string
-              p_liveness_score: number
-              p_match_score: number
-              p_metadata?: Json
-              p_model_version: string
-              p_occasion: string
-              p_provider: string
-              p_reason: string
-              p_status: string
-              p_student_id: string
-            }
-            Returns: Json
-          }
+      ivb_record_face_check: {
+        Args: {
+          p_lecture_id: string
+          p_liveness_score: number
+          p_match_score: number
+          p_metadata?: Json
+          p_model_version: string
+          p_occasion: string
+          p_provider: string
+          p_reason: string
+          p_status: string
+          p_student_id: string
+        }
+        Returns: Json
+      }
       ivb_record_face_consent: {
         Args: {
           p_granted: boolean
@@ -1442,6 +1514,7 @@ export type Database = {
         Args: { p_actor_id: string; p_key: string; p_value: Json }
         Returns: Json
       }
+      ivb_start_due_lectures: { Args: never; Returns: Json }
       ivb_start_lecture: {
         Args: { p_actor_id: string; p_lecture_id: string }
         Returns: Json
@@ -1527,6 +1600,15 @@ export type Database = {
         }[]
       }
       ivb_test_rate_limits: {
+        Args: never
+        Returns: {
+          actual: string
+          expected: string
+          name: string
+          verdict: string
+        }[]
+      }
+      ivb_test_scheduling_and_overrides: {
         Args: never
         Returns: {
           actual: string

@@ -2,10 +2,10 @@
 
 import { useCallback, useEffect, useState } from "react";
 
-import { Button, Card, CardBody, CardHeader, Data, Icon, StatLabel, cx } from "@/components/ui";
+import { Button, Card, CardBody, CardHeader, Data, Icon, Input, StatLabel, cx } from "@/components/ui";
 import { StatusPill, TonePill } from "@/components/ui/progress";
 import { resultTone, type AttendanceStatus } from "@/lib/status";
-import type { LectureRegister, RegisterRow } from "@/lib/supabase/rpc";
+import type { AttendanceOverride, LectureRegister, RegisterRow } from "@/lib/supabase/rpc";
 import { formatDuration, formatTimeRange, formatTimestamp } from "@/lib/time";
 
 /** The grace window, mirrored for DISPLAY only. The engine's copy in SQL is the authority. */
@@ -17,6 +17,44 @@ export function LectureConsole({ initial }: { initial: LectureRegister }) {
   const [busy, setBusy] = useState<null | "start" | "stop">(null);
   const [error, setError] = useState<string | null>(null);
   const [confirmingStop, setConfirmingStop] = useState(false);
+
+  // Read straight off the register rather than from `lecture` below, because hooks run
+  // before that line and a hook cannot depend on something declared after it.
+  const lectureId = register.lecture?.id ?? "";
+
+  // Marks are kept SEPARATE from the register on purpose. They are a different kind of
+  // fact — given rather than measured — and merging them into RegisterRow would make it
+  // easy to render one where the other belongs.
+  const [marks, setMarks] = useState<AttendanceOverride[]>([]);
+
+  // Bumped by the row that just recorded a mark. An effect keyed on it re-reads from the
+  // server rather than the row patching local state — the register is server-derived and
+  // a mark is no exception.
+  const [marksVersion, setMarksVersion] = useState(0);
+
+  useEffect(() => {
+    if (!lectureId) return;
+    let active = true;
+
+    // Nothing sets state synchronously here: every setMarks sits after an await, so this
+    // subscribes to an external system rather than kicking off a cascading render.
+    void (async () => {
+      try {
+        const response = await fetch(`/api/faculty/lectures/${lectureId}/override`);
+        if (!response.ok || !active) return;
+
+        const body = (await response.json()) as { overrides?: AttendanceOverride[] };
+        if (active) setMarks(body.overrides ?? []);
+      } catch {
+        // A register that renders without the marks is still correct — every measured
+        // number is there. Failing the whole page over the annotation would be worse.
+      }
+    })();
+
+    return () => {
+      active = false;
+    };
+  }, [lectureId, marksVersion]);
 
   const lecture = register.lecture!;
   const students = register.students ?? [];
@@ -208,11 +246,19 @@ export function LectureConsole({ initial }: { initial: LectureRegister }) {
                     <Th align="right">%</Th>
                     <Th align="right">Last beat</Th>
                     <Th align="right">Result</Th>
+                    <Th align="right">Marked</Th>
+                    <Th align="right"> </Th>
                   </tr>
                 </thead>
                 <tbody>
                   {students.map((row) => (
-                    <StudentRow key={row.attendance_session_id} row={row} />
+                    <StudentRow
+                      key={row.attendance_session_id}
+                      row={row}
+                      lectureId={lectureId}
+                      mark={marks.find((entry) => entry.student_id === row.student_id)}
+                      onMarked={() => setMarksVersion((value) => value + 1)}
+                    />
                   ))}
                 </tbody>
               </table>
@@ -224,45 +270,164 @@ export function LectureConsole({ initial }: { initial: LectureRegister }) {
   );
 }
 
-function StudentRow({ row }: { row: RegisterRow }) {
+function StudentRow({
+  row,
+  lectureId,
+  mark,
+  onMarked,
+}: {
+  row: RegisterRow;
+  lectureId: string;
+  mark: AttendanceOverride | undefined;
+  onMarked: () => void;
+}) {
   const stale = row.heartbeat_age_seconds !== null && row.heartbeat_age_seconds > GRACE_SECONDS;
+  const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState("");
+  const [saving, setSaving] = useState<null | string>(null);
+  const [failed, setFailed] = useState<string | null>(null);
+
+  async function record(result: "PRESENT" | "HALF_DAY" | "ABSENT") {
+    if (reason.trim() === "") {
+      setFailed("Say why. A mark with no reason cannot be explained later.");
+      return;
+    }
+
+    setSaving(result);
+    setFailed(null);
+
+    try {
+      const response = await fetch(`/api/faculty/lectures/${lectureId}/override`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ student_id: row.student_id, result, reason }),
+      });
+      const body = (await response.json()) as { message?: string };
+
+      if (!response.ok) {
+        setFailed(body.message ?? "That mark was refused.");
+        return;
+      }
+
+      setReason("");
+      setOpen(false);
+      onMarked();
+    } catch {
+      setFailed("Could not reach the server.");
+    } finally {
+      setSaving(null);
+    }
+  }
 
   return (
-    <tr className="border-b border-hairline transition-colors last:border-b-0 hover:bg-surface-raised">
-      <Td>
-        <Data className="text-on-surface">{row.roll_number}</Data>
-      </Td>
-      <Td>
-        <span className="text-body-md text-on-surface">{row.full_name}</span>
-      </Td>
-      <Td>
-        <StatusPill status={row.status as AttendanceStatus} />
-      </Td>
-      <Td align="right">
-        <Data className="text-on-surface">{formatDuration(row.verified_seconds)}</Data>
-      </Td>
-      <Td align="right">
-        <Data className="text-on-surface">{row.percentage}%</Data>
-      </Td>
-      <Td align="right">
-        {row.heartbeat_age_seconds === null ? (
-          <span className="text-body-md text-on-surface-variant">—</span>
-        ) : (
-          /* Past the grace window the server has stopped hearing from them, and their time
-             stopped accruing at their last confirmed beat — not now. */
-          <Data className={cx(stale ? "text-status-paused" : "text-on-surface-variant")}>
-            {row.heartbeat_age_seconds}s{stale ? " · stale" : ""}
-          </Data>
-        )}
-      </Td>
-      <Td align="right">
-        {row.is_final ? (
-          <TonePill tone={resultTone(row.result)} label={row.result ?? "—"} />
-        ) : (
-          <span className="text-body-md text-on-surface-variant">provisional</span>
-        )}
-      </Td>
-    </tr>
+    <>
+      <tr className="border-b border-hairline transition-colors last:border-b-0 hover:bg-surface-raised">
+        <Td>
+          <Data className="text-on-surface">{row.roll_number}</Data>
+        </Td>
+        <Td>
+          <span className="text-body-md text-on-surface">{row.full_name}</span>
+        </Td>
+        <Td>
+          <StatusPill status={row.status as AttendanceStatus} />
+        </Td>
+        <Td align="right">
+          <Data className="text-on-surface">{formatDuration(row.verified_seconds)}</Data>
+        </Td>
+        <Td align="right">
+          <Data className="text-on-surface">{row.percentage}%</Data>
+        </Td>
+        <Td align="right">
+          {row.heartbeat_age_seconds === null ? (
+            <span className="text-body-md text-on-surface-variant">—</span>
+          ) : (
+            /* Past the grace window the server has stopped hearing from them, and their time
+               stopped accruing at their last confirmed beat — not now. */
+            <Data className={cx(stale ? "text-status-paused" : "text-on-surface-variant")}>
+              {row.heartbeat_age_seconds}s{stale ? " · stale" : ""}
+            </Data>
+          )}
+        </Td>
+        <Td align="right">
+          {row.is_final ? (
+            <TonePill tone={resultTone(row.result)} label={row.result ?? "—"} />
+          ) : (
+            <span className="text-body-md text-on-surface-variant">provisional</span>
+          )}
+        </Td>
+        <Td align="right">
+          {/* The measured result stays in its own column, untouched. This one is separate on
+              purpose: a reader can always see that a mark was GIVEN rather than earned. */}
+          {mark ? (
+            <span className="flex flex-col items-end gap-xs">
+              <TonePill
+                tone={mark.result === "ABSENT" ? "absent" : mark.result === "HALF_DAY" ? "paused" : "counting"}
+                label={mark.result === "HALF_DAY" ? "Half day" : mark.result === "PRESENT" ? "Present" : "Absent"}
+              />
+              <span className="text-body-md text-on-surface-variant">
+                by {mark.decided_by}
+                {mark.revisions > 1 ? ` · ${mark.revisions} changes` : ""}
+              </span>
+            </span>
+          ) : (
+            <span className="text-body-md text-on-surface-variant">—</span>
+          )}
+        </Td>
+        <Td align="right">
+          <button
+            type="button"
+            onClick={() => setOpen((value) => !value)}
+            className="text-body-md text-primary underline-offset-4 hover:underline"
+          >
+            {open ? "Cancel" : mark ? "Change" : "Mark"}
+          </button>
+        </Td>
+      </tr>
+
+      {open && (
+        <tr className="border-b border-hairline bg-surface-raised">
+          <td colSpan={9} className="px-md py-sm">
+            <div className="flex flex-col gap-sm">
+              <p className="flex items-start gap-sm text-body-md text-on-surface-variant">
+                <Icon name="info" size={16} className="mt-0.5 shrink-0" />
+                <span>
+                  This records a mark <strong>next to</strong> the measured time, which stays
+                  as it is. Both are kept, with your name against the mark.
+                  {mark ? " The previous mark is kept too." : ""}
+                </span>
+              </p>
+
+              <Input
+                value={reason}
+                onChange={(event) => setReason(event.target.value)}
+                placeholder="Why — for example: phone battery died at 14:20, confirmed present"
+                maxLength={400}
+                aria-label={`Reason for marking ${row.full_name}`}
+              />
+
+              {failed && (
+                <p role="alert" className="flex items-start gap-sm text-body-md text-error">
+                  <Icon name="error" size={16} className="mt-0.5 shrink-0" />
+                  {failed}
+                </p>
+              )}
+
+              <div className="flex flex-wrap gap-sm">
+                <Button type="button" disabled={saving !== null} onClick={() => void record("PRESENT")}>
+                  {saving === "PRESENT" ? "Saving…" : "Present"}
+                </Button>
+                <Button type="button" variant="ghost" disabled={saving !== null} onClick={() => void record("HALF_DAY")}>
+                  {saving === "HALF_DAY" ? "Saving…" : "Half day"}
+                </Button>
+                <Button type="button" variant="danger" disabled={saving !== null} onClick={() => void record("ABSENT")}>
+                  {saving === "ABSENT" ? "Saving…" : "Absent"}
+                </Button>
+              </div>
+            </div>
+          </td>
+        </tr>
+      )}
+    </>
   );
 }
 

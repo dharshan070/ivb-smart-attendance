@@ -223,6 +223,18 @@ describe("device binding", () => {
   });
 });
 
+describe("scheduling and manual marks", () => {
+  it("lectures start themselves, marks sit alongside the measurement, and the prune spares the audit log", async () => {
+    const results = await runSuite("ivb_test_scheduling_and_overrides");
+    expect(results.length).toBeGreaterThan(0);
+
+    const failures = results.filter((row) => row.verdict !== "PASS");
+    expect(
+      failures.map((row) => `${row.name}\n    expected ${row.expected}\n    actual   ${row.actual}`).join("\n"),
+    ).toBe("");
+  });
+});
+
 describe("the invariants the database itself enforces", () => {
   it("interval duration is not a stored column — it can never drift from the timestamps", async () => {
     const { data, error } = await db.rpc("ivb_column_names" as never, { p_table: "attendance_intervals" } as never);

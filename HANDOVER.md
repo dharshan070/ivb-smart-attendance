@@ -144,6 +144,37 @@ face, a real camera, or a real class, and nobody should claim it works until it 
   Supabase project production points at. It borrows and restores the admin's 2FA enrolment
   rather than destroying it, but a separate dev project is the real fix.
 
+### Scheduling, manual marks and housekeeping (migrations 38-43)
+
+- **Lectures start themselves.** `ivb_start_due_lectures()`, pg_cron every minute, moves
+  SCHEDULED to ACTIVE once `start_at` passes and keeps the status in step with lunch.
+  **Status only** — it changes no attendance number, which is what makes it safe unattended.
+  It deliberately does NOT auto-stop: stopping moves `effective_end` and SHRINKS the
+  denominator, so it stays a human decision.
+- **Students see what is coming.** `ivb_upcoming_lectures()` and a "Coming up" list on the
+  student home: when it starts, how long they must stay, and whether it needs a face check
+  or the college network. Read-only — seeing a lecture is not joining one.
+- **Faculty can mark by hand, ALONGSIDE the measurement.** `attendance_overrides` plus
+  `ivb_override_attendance()`, surfaced as a "Marked" column and a Mark button in the
+  lecture console. Present / half day / absent, **reason required**, owner-only.
+
+  The measured `verified_seconds`, percentage and result are **never modified**. Both are
+  shown, so a register can always say a mark was *given* rather than earned. A change of
+  mind is a NEW ROW (rule 10) and the count of revisions is displayed.
+
+  ⚠️ **Reports still use the measured result only.** How a HALF_DAY should weigh in a
+  percentage is a policy question — half the countable total? half a lecture? — and nobody
+  has answered it. Until they do, marks are visible in the console and absent from
+  `ivb_attendance_report`.
+- **Weekly prune** — `ivb_prune_operational_rows()`, Sundays 03:20 UTC. Deletes dead
+  `app_sessions` and `login_attempts` older than a day, and **nothing else**.
+
+  The request was to purge audit logs and lectures too, "to make the server free". The
+  numbers did not support it: the whole database was **1.3 MB**, of which `audit_logs` was
+  **240 kB**, against a 500 MB tier. Deleting the record that answers an attendance dispute
+  to reclaim a quarter of a megabyte is a bad trade in any month, and rule 10 makes that
+  record append-oriented. A test asserts a 400-day-old audit row survives the prune.
+
 ### Development still to do
 
 - **Wi-Fi presence integration** — 1–3 days, or impossible, depending on College IT's answer
@@ -510,7 +541,7 @@ the page itself never scrolls sideways.
 ```bash
 npm run check:key      # is the database key valid?
 npm run check:face     # does the face provider answer? (set IVB_FACE_PROVIDER first)
-npm run test           # 83 passing + 1 skipped, across 8 files
+npm run test           # 84 passing + 1 skipped, across 8 files
 npm run build && npm run check:bundle
 npm run e2e            # 103 checks against localhost
 ```
@@ -535,6 +566,7 @@ select * from ivb_test_network_verification();  -- campus CIDR
 select * from ivb_test_rate_limits();           -- lockout + heartbeat throttle
 select * from ivb_test_device_binding();        -- Phase 7 so far
 select * from ivb_test_device_login_gate();     -- device AND phone-only refusals: recorded, never counted
+select * from ivb_test_scheduling_and_overrides(); -- auto-start, manual marks, and a prune that spares the audit log
 ```
 
 ---
