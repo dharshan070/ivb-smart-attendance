@@ -399,7 +399,10 @@ export function LiveSession({
           </span>
         </ProgressRing>
 
-        <p className="relative mt-md max-w-sm text-center text-body-md text-on-surface-variant">
+        {/* max-w-sm here was max-width: 8px — see the note in EmptyState. This is the line
+            that tells a student WHY counting stopped, so collapsing it to one character per
+            line made the most important sentence on the screen unreadable. */}
+        <p className="relative mt-md max-w-[46ch] text-center text-body-md text-on-surface-variant">
           {payload.status === "PAUSED" ? `${pause.what} ${pause.whatToDo}` : presentation.headline}
         </p>
       </section>

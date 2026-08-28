@@ -234,7 +234,8 @@ export function StudentsBoard({
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search by roll number or name"
             aria-label="Search students"
-            className="max-w-sm"
+            /* max-w-sm resolves to 8px in this design system — see EmptyState. */
+            className="max-w-[22rem]"
           />
           <Button onClick={() => setDraft(EMPTY)}>
             <Icon name="person_add" size={16} />

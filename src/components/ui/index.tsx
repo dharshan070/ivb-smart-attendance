@@ -241,7 +241,11 @@ export function EmptyState({
     <div className="flex flex-col items-center gap-sm rounded-card border border-dashed border-hairline px-md py-xl text-center">
       <Icon name={icon} size={28} className="text-outline" />
       <p className="text-body-lg text-on-surface">{title}</p>
-      <p className="max-w-sm text-body-md text-on-surface-variant">{body}</p>
+      {/* NOT max-w-sm. This design system defines --spacing-sm: 8px, and Tailwind v4
+          resolves max-w-* against that scale — so max-w-sm was max-width: 8px and this
+          paragraph rendered one character per line, 27 lines down a phone screen.
+          A character measure says what is actually wanted: a readable line length. */}
+      <p className="mx-auto w-full max-w-[46ch] text-body-md text-on-surface-variant">{body}</p>
     </div>
   );
 }

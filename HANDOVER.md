@@ -502,6 +502,13 @@ the page itself never scrolls sideways.
 - **The constant-time login check is timing-based, and flaky on a loaded machine.** It
   compares medians against a 40% budget; under load both inflate and diverge past it (seen:
   2511ms vs 1043ms, then 813ms vs 730ms on a re-run). Re-run once before believing it.
+- **`max-w-sm` and friends mean 8px in this design system, not 24rem.** `globals.css`
+  defines `--spacing-sm: 8px` and Tailwind v4 resolves `max-w-*` against that scale, so
+  `max-w-sm` is `max-width: 8px`. It had collapsed the empty state to ONE CHARACTER PER
+  LINE on a phone, squashed the line that tells a student why counting stopped, and left
+  the admin student search box 8px wide — with nothing in the class name hinting at it.
+  Use `max-w-[46ch]` for prose or an explicit length. A test in `tests/acceptance.test.ts`
+  refuses `max-w-xs|sm|md|lg|xl` anywhere in `src`.
 - **CSS transitions do not advance in the agent Browser pane while it is hidden.** Every
   measurement of an animating element returns its START value, indefinitely. This cost real
   time in the Phase 8 pass: a drawer that worked was measured as broken three times, and a
@@ -541,7 +548,7 @@ the page itself never scrolls sideways.
 ```bash
 npm run check:key      # is the database key valid?
 npm run check:face     # does the face provider answer? (set IVB_FACE_PROVIDER first)
-npm run test           # 84 passing + 1 skipped, across 8 files
+npm run test           # 85 passing + 1 skipped, across 8 files
 npm run build && npm run check:bundle
 npm run e2e            # 103 checks against localhost
 ```

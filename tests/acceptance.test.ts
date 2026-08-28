@@ -139,6 +139,44 @@ describe("rule 5 — the countable-time formula exists exactly once", () => {
   });
 });
 
+describe("the design system's own traps", () => {
+  it("never uses a max-w-* that collides with the spacing scale", () => {
+    // THE BUG THIS PREVENTS, WHICH WAS INVISIBLE.
+    //
+    // globals.css defines --spacing-sm: 8px, and Tailwind v4 resolves max-w-* against
+    // that scale. So `max-w-sm` was `max-width: 8px`. Three places had it: the empty
+    // state, the line that tells a student why counting stopped, and the admin student
+    // search box. On a phone the empty state rendered ONE CHARACTER PER LINE, 27 lines
+    // down the screen, and nothing in the class name suggested anything was wrong.
+    //
+    // Use a character measure for prose (max-w-[46ch]) or an explicit length.
+    const collided = ["max-w-xs", "max-w-sm", "max-w-md", "max-w-lg", "max-w-xl"];
+    const offenders: string[] = [];
+
+    for (const file of walk("src")) {
+      if (!file.endsWith(".tsx") && !file.endsWith(".ts")) continue;
+
+      // Split on everything a class name cannot contain, then check membership. No regex
+      // to escape, and exact by construction: "max-w-small" is a single token and can
+      // never be mistaken for "max-w-sm". Two attempts at a bounded regex here each
+      // swallowed the escape and silently matched far less than they appeared to.
+      // Comments are stripped first. The rule is about CLASS NAMES, and the notes
+      // explaining why these tokens are banned necessarily spell them out — without this
+      // the guard flags its own documentation, which is how it first failed.
+      const code = readFileSync(file, "utf8")
+        .replace(/\/\*[\s\S]*?\*\//g, " ")
+        .replace(/\/\/.*$/gm, " ");
+
+      const tokens = new Set(code.split(/[^A-Za-z0-9_-]+/));
+
+      for (const token of collided) {
+        if (tokens.has(token)) offenders.push(`${file} uses ${token}`);
+      }
+    }
+
+    expect(offenders.join(", ")).toBe("");
+  });
+});
 describe("rule 9 — no fake features", () => {
   it("every admin screen marked built actually exists on disk", async () => {
     // A link to a 404 is a worse lie than an honest "not built yet", and `built` is a hand
