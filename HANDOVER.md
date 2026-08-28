@@ -24,11 +24,14 @@ Done on 2026-08-26, so do not redo them:
 - **Task 4 — the admin settings screen — is built and tested.** See below.
 - **Task 5 — camera capture — is built.** See below, including what is NOT yet verified.
 - **Task 6 — the camera wired into punch-in, resume and punch-out.** See below.
+- **Task 7 — mobile-only enforcement.** See below. **Every switch in `app_settings` is now
+  enforced**, so nothing on the settings screen is a placeholder any more.
 - **The admin 2FA "invalid OTP" report is diagnosed and fixed.** See *Two-factor
   authentication* below — the TOTP maths was never wrong, and `npm run e2e` was the thing
   breaking authenticators.
 
-The next thing to do is task 1 in the list below (mobile-only enforcement).
+The next thing to do is the acceptance tests — and read **Missing from the repo** first,
+because the document that defines them is not here.
 
 ⚠️ **Only run ONE agent session against this folder.** Two sessions collided on
 2026-08-26 and corrupted `.env.local` — a comment lost its `#` and the Face++ keys were
@@ -155,14 +158,30 @@ The full original spec is `ivb-smart-attendance.prompt.json`.
   arrives, not reconstructed afterwards** — deriving it from `interval_open` gets punch-out
   and resume the wrong way round in exactly the case that matters, a student trying to
   leave a lecture they are still counted in
+- **Phone-only sign-in.** `student_mobile_only` is enforced for students in
+  `/api/auth/login` and `/api/auth/set-secret`. `src/lib/auth/mobile.ts` holds the check and
+  a long comment on what it is worth: it stops a class opening the site on the lab desktops,
+  and it does not stop anyone who opens developer tools. A unit test asserts that Chrome
+  device-emulation defeats it, so nobody later reads a green suite as proof it is a
+  security control.
+
+  It is **not** in the verification chain, deliberately — the chain decides whether time
+  accrues, and a string the client picks has no business in that decision. It runs at
+  sign-in only, where the worst it does is make somebody move to another device.
+
+  It sits **ahead of the device check**, so a desktop that will be refused anyway never
+  first raises a rebind request whose only possible answer is no.
+
+  ⚠️ **A modern iPad reports itself as a Mac and is therefore refused.** There is no
+  reliable server-side way to tell it from a MacBook, and a client-supplied "I am a tablet"
+  flag would be self-certification. The screen says so.
+
+  Migration 36 makes `MOBILE_ONLY_REFUSED` recordable and uncountable — the same bargain
+  migration 34 struck for `DEVICE_NOT_BOUND`
 
 **Not done — the next tasks, roughly in order:**
 
-1. **Mobile-only enforcement** — the setting and its screen row exist; nothing reads the
-   value yet. When you build the check, set `implemented: true` in
-   `src/lib/auth/settings.ts` in the same change — that is what turns the disabled row into
-   a real control and lets `PATCH` write it.
-3. **The acceptance tests**, especially **"punch-in with a different person's face fails"**.
+1. **The acceptance tests**, especially **"punch-in with a different person's face fails"**.
    A system that only proves it says yes proves nothing. ⚠️ These were specified in §11 of
    `IVBPHASE7FACEPROMPT.md`, **which is not in this repo** — see "Missing" below.
 
@@ -323,9 +342,9 @@ document nobody can read. Either dig them out or write the acceptance tests fres
 
 ```bash
 npm run check:key      # is the database key valid?
-npm run test           # 53 vitest cases: SQL suites, notice parser, TOTP, capture geometry
+npm run test           # 65 vitest cases across 6 files
 npm run build && npm run check:bundle
-npm run e2e            # 92 checks against localhost
+npm run e2e            # 101 checks against localhost
 IVB_E2E_BASE_URL=https://ivb-smart-attendance.vercel.app npm run e2e
 ```
 
@@ -338,7 +357,7 @@ select * from ivb_test_faculty_control();       -- ownership, stopping early
 select * from ivb_test_network_verification();  -- campus CIDR
 select * from ivb_test_rate_limits();           -- lockout + heartbeat throttle
 select * from ivb_test_device_binding();        -- Phase 7 so far
-select * from ivb_test_device_login_gate();     -- a refusal is recorded, never counted
+select * from ivb_test_device_login_gate();     -- device AND phone-only refusals: recorded, never counted
 ```
 
 ---

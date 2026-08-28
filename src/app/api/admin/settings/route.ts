@@ -56,6 +56,13 @@ export const PATCH = route(async (request: Request) => {
     return fail(400, "BAD_VALUE", "Unknown policy.");
   }
 
+  // jsonb will happily store the string "false", which is truthy everywhere that reads it.
+  // Refuse anything that is not a real boolean rather than storing a switch that means the
+  // opposite of what it says.
+  if (body.key === SETTING_KEYS.STUDENT_MOBILE_ONLY && typeof body.value !== "boolean") {
+    return fail(400, "BAD_VALUE", "That setting is on or off.");
+  }
+
   const result = await rpc(serviceClient(), "ivb_set_setting", {
     p_actor_id: admin.facultyId,
     p_key: body.key,

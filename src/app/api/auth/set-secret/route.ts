@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { studentDeviceGate } from "@/lib/auth/device";
+import { MOBILE_ONLY_MESSAGE, isHandheldUserAgent } from "@/lib/auth/mobile";
 import { detectIdentifierKind, normaliseIdentifier } from "@/lib/auth/identifier";
 import { minimumPasswordLength, validatePassword, validatePin } from "@/lib/auth/policy";
 import { issueSession, requestFingerprint } from "@/lib/auth/session";
@@ -96,6 +97,29 @@ export const POST = route(async (request: Request) => {
       .from("login_attempts")
       .insert({ identifier_hash: identifierHash, ip_hash: ipHash, outcome: "INVALID" });
     return json(INVALID, { status: 401 });
+  }
+
+  // ---- Phone only, when an administrator has asked for it ---------------
+  // AHEAD of the device check on purpose. A desktop that will be refused regardless must
+  // not first raise a rebind request, or the staff queue fills with rows whose only
+  // possible answer is no.
+  //
+  // The User-Agent is a string the browser chooses to send, so this stops the casual case
+  // and not a determined one — see src/lib/auth/mobile.ts. It runs at sign-in only and is
+  // deliberately NOT part of the verification chain: a value the client picks has no
+  // business deciding whether time accrues.
+  if (principalType === "student") {
+    const mobileOnly = await rpc(client, "ivb_get_setting", { p_key: "student_mobile_only" });
+
+    if (mobileOnly === true && !isHandheldUserAgent(userAgent)) {
+      await client
+        .from("login_attempts")
+        .insert({ identifier_hash: identifierHash, ip_hash: ipHash, outcome: "MOBILE_ONLY_REFUSED" });
+      return json(
+        { status: "DESKTOP_NOT_ALLOWED" as const, message: MOBILE_ONLY_MESSAGE },
+        { status: 403 },
+      );
+    }
   }
 
   // ---- Device binding ---------------------------------------------------

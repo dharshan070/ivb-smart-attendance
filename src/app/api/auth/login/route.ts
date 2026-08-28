@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { studentDeviceGate } from "@/lib/auth/device";
+import { MOBILE_ONLY_MESSAGE, isHandheldUserAgent } from "@/lib/auth/mobile";
 import { detectIdentifierKind, normaliseIdentifier } from "@/lib/auth/identifier";
 import { issueSession, requestFingerprint } from "@/lib/auth/session";
 import { burnDummyComparison, keyedHash, verifySecret } from "@/lib/crypto";
@@ -38,7 +39,10 @@ type Outcome =
   | "TWO_FACTOR_REQUIRED"
   // Recorded so the ledger is not silent about a refusal, and excluded from the lockout by
   // ivb_login_rate_limited. Migration 34 explains why.
-  | "DEVICE_NOT_BOUND";
+  | "DEVICE_NOT_BOUND"
+  // Same promise as DEVICE_NOT_BOUND: recorded so the ledger can answer "why could nobody
+  // sign in on Tuesday", and excluded from the lockout by migration 36.
+  | "MOBILE_ONLY_REFUSED";
 
 async function recordAttempt(identifierHash: string, ipHash: string | null, outcome: Outcome) {
   await serviceClient()
@@ -152,6 +156,27 @@ export const POST = route(async (request: Request) => {
     // lifetime.
     await recordAttempt(identifierHash, ipHash, "INVALID");
     return json(INVALID, { status: 401 });
+  }
+
+  // ---- Phone only, when an administrator has asked for it ---------------
+  // AHEAD of the device check on purpose. A desktop that will be refused regardless must
+  // not first raise a rebind request, or the staff queue fills with rows whose only
+  // possible answer is no.
+  //
+  // The User-Agent is a string the browser chooses to send, so this stops the casual case
+  // and not a determined one — see src/lib/auth/mobile.ts. It runs at sign-in only and is
+  // deliberately NOT part of the verification chain: a value the client picks has no
+  // business deciding whether time accrues.
+  if (principalType === "student") {
+    const mobileOnly = await rpc(client, "ivb_get_setting", { p_key: "student_mobile_only" });
+
+    if (mobileOnly === true && !isHandheldUserAgent(userAgent)) {
+      await recordAttempt(identifierHash, ipHash, "MOBILE_ONLY_REFUSED");
+      return json(
+        { status: "DESKTOP_NOT_ALLOWED" as const, message: MOBILE_ONLY_MESSAGE },
+        { status: 403 },
+      );
+    }
   }
 
   // ---- Device binding ---------------------------------------------------

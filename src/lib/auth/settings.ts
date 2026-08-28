@@ -82,9 +82,9 @@ export const SETTING_PRESENTATION: Record<SettingKey, SettingPresentation> = {
   },
   [SETTING_KEYS.STUDENT_MOBILE_ONLY]: {
     key: SETTING_KEYS.STUDENT_MOBILE_ONLY,
-    implemented: false,
-    notEnabledReason:
-      "Nothing reads this yet, so switching it on would refuse nobody. It is left visible rather than hidden because the row is really in the database and will start working when the check is built.",
+    // Enforced at sign-in since migration 36 — see src/lib/auth/mobile.ts for exactly how
+    // much it is worth, which is "stops the casual case".
+    implemented: true,
   },
 };
 

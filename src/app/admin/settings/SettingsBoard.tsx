@@ -2,11 +2,10 @@
 
 import { useState } from "react";
 
-import { Card, CardBody, CardHeader, FormError, Icon, NotEnabledControl, StatLabel, cx } from "@/components/ui";
+import { Card, CardBody, CardHeader, FormError, Icon, StatLabel, cx } from "@/components/ui";
 import {
   POLICY_CHOICES,
   SETTING_KEYS,
-  SETTING_PRESENTATION,
   isReloginPolicy,
   type ReloginPolicy,
 } from "@/lib/auth/settings";
@@ -16,10 +15,14 @@ import { formatTimestamp } from "@/lib/time";
 /**
  * Operational switches.
  *
- * The re-login policy is live and drives ivb_check_student_device on the very next sign-in —
- * no deploy, no restart. The mobile-only row is in the database but nothing reads it, so it
- * renders as a disabled control that says exactly that rather than as a toggle which would
- * appear to do something and do nothing.
+ * Both switches are live and take effect on the very next sign-in — no deploy, no restart,
+ * and nobody is signed out. The re-login policy drives ivb_check_student_device; the
+ * phone-only switch is read by the sign-in routes.
+ *
+ * Neither is presented as more than it is. Stricter re-login policies buy queue work rather
+ * than security, and the phone check reads a string the browser chooses to send — the copy
+ * on both says so, because an administrator turning one on should know what they are
+ * getting.
  */
 export function SettingsBoard({ initialSettings }: { initialSettings: AppSetting[] }) {
   const [settings, setSettings] = useState(initialSettings);
@@ -31,10 +34,10 @@ export function SettingsBoard({ initialSettings }: { initialSettings: AppSetting
   const mobileOnly = settings.find((setting) => setting.key === SETTING_KEYS.STUDENT_MOBILE_ONLY);
   const current = isReloginPolicy(policy?.value) ? policy.value : "DEVICE_CHANGE_ONLY";
 
-  async function choose(next: ReloginPolicy) {
-    if (next === current) return;
+  const mobileOnlyOn = mobileOnly?.value === true;
 
-    setBusy(next);
+  async function save(key: string, value: unknown, busyKey: string, note: string) {
+    setBusy(busyKey);
     setError(null);
     setSaved(null);
 
@@ -42,7 +45,7 @@ export function SettingsBoard({ initialSettings }: { initialSettings: AppSetting
       const response = await fetch("/api/admin/settings", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ key: SETTING_KEYS.STUDENT_RELOGIN_POLICY, value: next }),
+        body: JSON.stringify({ key, value }),
       });
       const body = (await response.json()) as { message?: string };
 
@@ -58,12 +61,33 @@ export function SettingsBoard({ initialSettings }: { initialSettings: AppSetting
         const payload = (await refreshed.json()) as { settings?: AppSetting[] };
         setSettings(payload.settings ?? []);
       }
-      setSaved("Saved. It applies to the next sign-in — nobody has to be signed out.");
+      setSaved(note);
     } catch {
       setError("Could not reach the server.");
     } finally {
       setBusy(null);
     }
+  }
+
+  function choose(next: ReloginPolicy) {
+    if (next === current) return;
+    void save(
+      SETTING_KEYS.STUDENT_RELOGIN_POLICY,
+      next,
+      next,
+      "Saved. It applies to the next sign-in — nobody has to be signed out.",
+    );
+  }
+
+  function togglePhoneOnly() {
+    void save(
+      SETTING_KEYS.STUDENT_MOBILE_ONLY,
+      !mobileOnlyOn,
+      SETTING_KEYS.STUDENT_MOBILE_ONLY,
+      mobileOnlyOn
+        ? "Saved. Students can sign in from any device again."
+        : "Saved. From the next sign-in, students on a desktop are turned away.",
+    );
   }
 
   return (
@@ -162,10 +186,45 @@ export function SettingsBoard({ initialSettings }: { initialSettings: AppSetting
         </CardHeader>
 
         <CardBody className="flex flex-col gap-sm">
-          <NotEnabledControl
-            label="Phone only"
-            reason={SETTING_PRESENTATION[SETTING_KEYS.STUDENT_MOBILE_ONLY].notEnabledReason ?? ""}
-          />
+          <button
+            type="button"
+            onClick={togglePhoneOnly}
+            disabled={busy !== null}
+            aria-pressed={mobileOnlyOn}
+            className={cx(
+              "flex w-full items-center justify-between gap-md rounded-control border px-md py-sm text-left transition-colors",
+              mobileOnlyOn ? "border-primary bg-primary/10" : "border-hairline hover:bg-surface-raised",
+              busy !== null && "opacity-60",
+            )}
+          >
+            <span className="flex flex-col gap-xs">
+              <span className="text-body-lg text-on-surface">
+                {mobileOnlyOn ? "On — phones only" : "Off — any device"}
+                {busy === SETTING_KEYS.STUDENT_MOBILE_ONLY && " …"}
+              </span>
+              <span className="text-body-md text-on-surface-variant">
+                {mobileOnlyOn
+                  ? "A student signing in from a desktop is turned away and told to use their phone."
+                  : "Students can sign in from whatever they are holding."}
+              </span>
+            </span>
+            <Icon
+              name={mobileOnlyOn ? "toggle_on" : "toggle_off"}
+              size={32}
+              className={mobileOnlyOn ? "shrink-0 text-primary" : "shrink-0 text-outline"}
+            />
+          </button>
+
+          <p className="flex items-start gap-sm text-body-md text-status-paused">
+            <Icon name="warning" size={16} className="mt-0.5 shrink-0" />
+            <span>
+              This reads the User-Agent, which any browser can change in two clicks of its
+              developer tools. It stops a class opening the site on the lab desktops; it does
+              not stop a student who wants to get past it. It also catches iPads, which
+              report themselves as Macs.
+            </span>
+          </p>
+
           <LastChanged setting={mobileOnly} />
         </CardBody>
       </Card>

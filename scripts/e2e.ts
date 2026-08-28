@@ -64,6 +64,14 @@ class Session {
     this.jar.set(name, value);
   }
 
+  /** Pretend to be a particular browser, for the phone-only check. */
+  private userAgent: string | null = null;
+
+  as(userAgent: string): this {
+    this.userAgent = userAgent;
+    return this;
+  }
+
   async request(
     path: string,
     init: { method?: string; body?: unknown } = {},
@@ -82,6 +90,7 @@ class Session {
         ...(this.jar.size
           ? { Cookie: [...this.jar].map(([name, value]) => `${name}=${value}`).join("; ") }
           : {}),
+        ...(this.userAgent ? { "User-Agent": this.userAgent } : {}),
       },
       body: outgoing ? JSON.stringify(outgoing) : undefined,
       redirect: "manual",
@@ -1065,23 +1074,10 @@ async function main() {
         `HTTP ${update.status} ${String(update.body.error)}`,
       );
 
-      // Rule 9: a switch nothing reads must not pretend to work.
-      update = await admin.request("/api/admin/settings", {
-        method: "PATCH",
-        body: { key: "student_mobile_only", value: true },
-      });
-      check(
-        "a setting nothing enforces yet is refused rather than silently stored",
-        update.status === 400 && update.body.error === "NOT_ENABLED",
-        `HTTP ${update.status} ${String(update.body.error)}`,
-      );
-
-      const stillFalse = (await db.rpc("ivb_get_setting" as never, { p_key: "student_mobile_only" } as never)).data;
-      check(
-        "  ...and the database was genuinely left alone",
-        stillFalse === false,
-        String(stillFalse),
-      );
+      // Both settings are enforced now, so there is no unimplemented one left to refuse.
+      // The rule that an unenforced key must NOT be writable still matters for the next
+      // setting somebody adds, so it is pinned in tests/settings-writability.test.ts
+      // rather than here. Section 5e exercises this key properly, and puts it back.
 
       update = await admin.request("/api/admin/settings", {
         method: "PATCH",
@@ -1108,11 +1104,9 @@ async function main() {
         /stricter is not safer/i.test(screen.text),
         "the honest warning is on the page",
       );
-      check(
-        "  ...and shows the unenforced switch as Not enabled, never as a working toggle",
-        /not enabled/i.test(screen.text) && /nothing reads this yet/i.test(screen.text),
-        "rule 9 respected on screen",
-      );
+      // The phone-only row is a working toggle now, so there is no Not enabled row left
+      // on this screen to assert. Section 5e checks the toggle, and the honest warning
+      // that goes with it.
 
       screen = await teacher.request("/admin/settings");
       check(
@@ -1130,6 +1124,160 @@ async function main() {
 
       const restored = String((await db.rpc("ivb_get_setting" as never, { p_key: "student_relogin_policy" } as never)).data ?? "");
       check("the policy is put back the way it was found", restored === original, restored);
+    }
+  }
+
+  /* ===== 5e. Phones only ================================================= */
+  if (adminReachedIt) {
+    section("5e. The phone-only switch, and what it is worth");
+
+    const PHONE =
+      "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36";
+    const DESKTOP =
+      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
+
+    const { data: subject } = await db
+      .from("students")
+      .select("id")
+      .eq("roll_number", "21CS008")
+      .maybeSingle();
+
+    try {
+      if (subject) {
+        await db.from("device_rebind_requests").delete().eq("student_id", subject.id);
+        await db.from("student_devices").delete().eq("student_id", subject.id);
+      }
+
+      // ---- off by default -------------------------------------------------
+      let attempt = await new Session("desk-before")
+        .as(DESKTOP)
+        .request("/api/auth/login", { method: "POST", body: { identifier: "21CS008", secret: "4827" } });
+      check(
+        "with the switch off, a desktop signs in like anything else",
+        attempt.body.status === "OK",
+        String(attempt.body.status),
+      );
+
+      // ---- turn it on -----------------------------------------------------
+      let update = await admin.request("/api/admin/settings", {
+        method: "PATCH",
+        body: { key: "student_mobile_only", value: true },
+      });
+      check(
+        "the switch is now a real setting an admin can write",
+        update.status === 200,
+        `HTTP ${update.status}`,
+      );
+
+      // A desktop on a DIFFERENT device id: without the ordering below it would raise a
+      // rebind request on its way to being refused.
+      attempt = await new Session("desk-after")
+        .as(DESKTOP)
+        .request("/api/auth/login", {
+          method: "POST",
+          body: { identifier: "21CS008", secret: "4827", device_id: "e2e-some-desktop" },
+        });
+      check(
+        "with it on, a desktop is turned away — right PIN and all",
+        attempt.status === 403 && attempt.body.status === "DESKTOP_NOT_ALLOWED",
+        `HTTP ${attempt.status} ${String(attempt.body.status)}`,
+      );
+      check(
+        "  ...and is told to use a phone, not that its credentials were wrong",
+        /phone/i.test(String(attempt.body.message)) &&
+          !/invalid credentials/i.test(String(attempt.body.message)),
+        String(attempt.body.message).slice(0, 60),
+      );
+
+      // THE ORDERING POINT. A desktop that will be refused regardless must not first queue
+      // a rebind request whose only possible answer is no.
+      const { count: queued } = await db
+        .from("device_rebind_requests")
+        .select("id", { count: "exact", head: true })
+        .eq("student_id", subject!.id)
+        .eq("status", "PENDING");
+      check(
+        "  ...and raised NO staff request — the queue stays about real device changes",
+        (queued ?? 0) === 0,
+        `${queued ?? 0} pending request(s)`,
+      );
+
+      // ---- a phone still gets in -------------------------------------------
+      attempt = await new Session("phone-after")
+        .as(PHONE)
+        .request("/api/auth/login", { method: "POST", body: { identifier: "21CS008", secret: "4827" } });
+      check(
+        "a phone signs in exactly as before",
+        attempt.body.status === "OK",
+        String(attempt.body.status),
+      );
+
+      // ---- and the refusal costs nothing ------------------------------------
+      for (let i = 0; i < 6; i += 1) {
+        await new Session(`desk-repeat-${i}`)
+          .as(DESKTOP)
+          .request("/api/auth/login", { method: "POST", body: { identifier: "21CS008", secret: "4827" } });
+      }
+      attempt = await new Session("phone-final")
+        .as(PHONE)
+        .request("/api/auth/login", { method: "POST", body: { identifier: "21CS008", secret: "4827" } });
+      check(
+        "six desktop refusals do not lock the student out of their own phone",
+        attempt.body.status === "OK",
+        String(attempt.body.status),
+      );
+
+      // ---- set-secret is gated too -----------------------------------------
+      attempt = await new Session("desk-back-door")
+        .as(DESKTOP)
+        .request("/api/auth/set-secret", {
+          method: "POST",
+          body: { identifier: "21CS008", current_secret: "4827", new_secret: "5193" },
+        });
+      check(
+        "set-secret cannot be used to walk around the phone-only switch",
+        attempt.status === 403 && attempt.body.status === "DESKTOP_NOT_ALLOWED",
+        `HTTP ${attempt.status} ${String(attempt.body.status)}`,
+      );
+
+      // ---- the value has to be a real boolean --------------------------------
+      update = await admin.request("/api/admin/settings", {
+        method: "PATCH",
+        body: { key: "student_mobile_only", value: "true" },
+      });
+      check(
+        "a quoted true is refused — jsonb would store it, and a string is truthy everywhere",
+        update.status === 400 && update.body.error === "BAD_VALUE",
+        `HTTP ${update.status} ${String(update.body.error)}`,
+      );
+
+      // ---- and the screen says what it is worth -------------------------------
+      const screen = await admin.request("/admin/settings");
+      check(
+        "the settings screen now shows a working toggle, not a Not enabled row",
+        screen.status === 200 && /phones only/i.test(screen.text) && !/not enabled/i.test(screen.text),
+        `HTTP ${screen.status}`,
+      );
+      check(
+        "  ...and admits the User-Agent can be changed in two clicks",
+        /two clicks/i.test(screen.text) && /iPads/i.test(screen.text),
+        "the honest limitation is on the page",
+      );
+    } finally {
+      // Leaving this on would turn away every desktop sign-in after this run, including the
+      // rest of this one.
+      await admin.request("/api/admin/settings", {
+        method: "PATCH",
+        body: { key: "student_mobile_only", value: false },
+      });
+      const off = (await db.rpc("ivb_get_setting" as never, { p_key: "student_mobile_only" } as never)).data;
+      check("the phone-only switch is put back off", off === false, String(off));
+
+      if (subject) {
+        await db.from("device_rebind_requests").delete().eq("student_id", subject.id);
+        await db.from("student_devices").delete().eq("student_id", subject.id);
+      }
+      await db.from("login_attempts").delete().eq("outcome", "MOBILE_ONLY_REFUSED");
     }
   }
 
