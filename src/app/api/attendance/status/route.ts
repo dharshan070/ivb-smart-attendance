@@ -32,15 +32,22 @@ export const GET = route(async (request: Request) => {
   });
 
   if (!result.ok) {
+    if (lecture.attendance_source === "NETWORK") {
+      return json({ attendance_source: "NETWORK", network_presence: "WAITING", server_time: new Date().toISOString() });
+    }
     return fail(404, result.error ?? "NOT_STARTED", result.message ?? "No attendance record yet.");
   }
 
   // Reported so the UI can show the live chain state, but this endpoint never acts on the
   // verdict — that is the heartbeat's job.
+  if (lecture.attendance_source === "NETWORK") {
+    return json({ ...result.payload, attendance_source: "NETWORK", heartbeat_period_seconds: HEARTBEAT_PERIOD_SECONDS });
+  }
   const { outcome } = await verifyStudent(student, lecture);
 
   return json({
     ...result.payload,
+    attendance_source: lecture.attendance_source,
     verification: outcome.results,
     heartbeat_period_seconds: HEARTBEAT_PERIOD_SECONDS,
   });

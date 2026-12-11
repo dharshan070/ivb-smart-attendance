@@ -24,6 +24,8 @@ const CreateLectureBody = z.object({
   attendance_threshold: z.number().gt(0).max(100),
   require_network_verification: z.boolean().optional(),
   require_face_verification: z.boolean().optional(),
+  attendance_source: z.enum(["CLIENT", "NETWORK"]).default("CLIENT"),
+  presence_zone_id: z.string().uuid().nullable().optional(),
   /** Only settable by someone who may manage other people's lectures. */
   faculty_id: z.string().uuid().optional(),
 });
@@ -41,6 +43,22 @@ export const GET = route(async () => {
 export const POST = route(async (request: Request) => {
   const staff = await requireStaff();
   const body = await readBody(request, CreateLectureBody);
+
+  if (body.attendance_source === "NETWORK") {
+    if (process.env.IVB_NETWORK_ATTENDANCE_ENABLED !== "true" || process.env.IVB_PRESENCE_INGEST_ENABLED !== "true") {
+      return fail(503, "NETWORK_ATTENDANCE_DISABLED", "Controller attendance is not enabled for this environment.");
+    }
+    if (!body.presence_zone_id) return fail(400, "PRESENCE_ZONE_REQUIRED", "Choose an approved classroom or lecture zone.");
+    const client = serviceClient();
+    const { data: zone } = await client.from("campus_zones").select("id,attendance_eligible").eq("id", body.presence_zone_id).maybeSingle();
+    if (!zone?.attendance_eligible) return fail(400, "PRESENCE_ZONE_UNAVAILABLE", "That zone is not approved for attendance.");
+    const { data: points } = await client.from("presence_access_points").select("controller_id").eq("zone_id", zone.id).eq("enabled", true);
+    const controllerIds = [...new Set((points ?? []).map((point) => point.controller_id).filter((id): id is string => Boolean(id)))];
+    const { data: controllers } = controllerIds.length
+      ? await client.from("presence_controllers").select("id").in("id", controllerIds).eq("enabled", true)
+      : { data: [] };
+    if (!controllers?.length) return fail(400, "PRESENCE_ZONE_UNAVAILABLE", "That zone has no enabled controller access points.");
+  }
 
   // A lecture belongs to the person creating it unless they hold MANAGE_ALL_LECTURES.
   // Note what this forbids: sending someone else's faculty_id to put a lecture in their
@@ -98,6 +116,8 @@ export const POST = route(async (request: Request) => {
       attendance_threshold: body.attendance_threshold,
       require_network_verification: body.require_network_verification ?? false,
       require_face_verification: body.require_face_verification ?? false,
+      attendance_source: body.attendance_source,
+      presence_zone_id: body.attendance_source === "NETWORK" ? body.presence_zone_id! : null,
       status: "SCHEDULED",
     })
     .select("id")
@@ -121,7 +141,7 @@ export const POST = route(async (request: Request) => {
     action: "LECTURE_CREATED",
     entity_type: "guest_lecture",
     entity_id: data.id,
-    after: { title: body.title, start_at: body.start_at, end_at: body.end_at },
+    after: { title: body.title, start_at: body.start_at, end_at: body.end_at, attendance_source: body.attendance_source, presence_zone_id: body.attendance_source === "NETWORK" ? body.presence_zone_id : null },
   });
 
   return json({ status: "OK" as const, id: data.id }, { status: 201 });

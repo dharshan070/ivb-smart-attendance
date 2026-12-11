@@ -15,6 +15,7 @@
 
 # next.js
 /.next/
+/.next-build/
 /out/
 
 # production
@@ -44,3 +45,15 @@ next-env.d.ts
 
 # design tool exports — the extracted form lives in design/
 stitch_*.zip
+
+# Native Android shell.
+# The project itself IS committed — it holds our Kotlin and our manifest. Only build
+# output, local toolchain paths and signing material are kept out.
+android/build/
+android/app/build/
+android/.gradle/
+android/local.properties
+android/app/release/
+android/capacitor-cordova-android-plugins/
+*.keystore
+*.jks

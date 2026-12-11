@@ -249,6 +249,10 @@ interface RpcMap extends AdminRpcMap {
     args: { p_ip: string };
     returns: { configured: boolean; on_campus: boolean; matched: string | null };
   };
+  ivb_presence_consume_ingest_limit: {
+    args: { p_controller_id: string; p_window_minute: number; p_max_requests: number };
+    returns: boolean;
+  };
   ivb_list_settings: {
     args: { p_actor_id: string };
     returns: { ok: boolean; error?: string; message?: string; settings?: AppSetting[] };
@@ -705,6 +709,8 @@ export interface ActiveLecture {
   required_seconds: number;
   require_network_verification: boolean;
   require_face_verification: boolean;
+  attendance_source: "CLIENT" | "NETWORK";
+  presence_zone_id: string | null;
   server_time: string;
 }
 

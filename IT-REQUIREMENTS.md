@@ -9,6 +9,12 @@ browser can report Wi-Fi status while a phone is asleep.
 Nothing has been built against your network yet, and nothing will be until these questions are
 answered — we do not want to guess at your equipment.
 
+The application now has vendor-neutral signed observation ingestion, AP/zone mapping,
+identity review, calibration tools, and a feature-flagged network attendance path. It is **not**
+connected to campus infrastructure, and both presence flags remain disabled. The information
+below is needed before a live controller adapter and on-campus agent can be implemented and
+validated.
+
 **Everything below is read-only.** We are not asking to change network configuration, other
 than one optional timer setting noted in section 2.
 

@@ -21,9 +21,11 @@ import { DISPLAY_TIME_ZONE, formatDuration, localInputToInstant } from "@/lib/ti
 export function NewLectureForm({
   campusNetworkReady,
   faceReady,
+  networkZones,
 }: {
   campusNetworkReady: boolean;
   faceReady: boolean;
+  networkZones: Array<{ id: string; name: string }>;
 }) {
   const router = useRouter();
 
@@ -44,6 +46,8 @@ export function NewLectureForm({
   const [threshold, setThreshold] = useState(75);
   const [requireNetwork, setRequireNetwork] = useState(false);
   const [requireFace, setRequireFace] = useState(false);
+  const [attendanceSource, setAttendanceSource] = useState<"CLIENT" | "NETWORK">("CLIENT");
+  const [presenceZoneId, setPresenceZoneId] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -95,6 +99,8 @@ export function NewLectureForm({
           attendance_threshold: threshold,
           require_network_verification: requireNetwork,
           require_face_verification: requireFace,
+          attendance_source: attendanceSource,
+          presence_zone_id: attendanceSource === "NETWORK" ? presenceZoneId : undefined,
         }),
       });
       const body = (await response.json()) as { status?: string; id?: string; message?: string };
@@ -114,6 +120,27 @@ export function NewLectureForm({
 
   return (
     <form className="flex max-w-3xl flex-col gap-lg" onSubmit={onSubmit} noValidate>
+      <Card>
+        <CardHeader><span className="text-body-md text-on-surface">Attendance source</span></CardHeader>
+        <CardBody className="flex flex-col gap-md">
+          <label className="flex items-start gap-sm text-body-md text-on-surface">
+            <input type="radio" name="attendance_source" checked={attendanceSource === "CLIENT"} onChange={() => setAttendanceSource("CLIENT")} />
+            <span>Student app check-ins (current mode)</span>
+          </label>
+          {networkZones.length > 0 && <>
+            <label className="flex items-start gap-sm text-body-md text-on-surface">
+              <input type="radio" name="attendance_source" checked={attendanceSource === "NETWORK"} onChange={() => setAttendanceSource("NETWORK")} />
+              <span>Campus controller presence <span className="mt-xs block text-body-md text-on-surface-variant">Only active, mapped access points in the selected zone can start or continue attendance. Browser heartbeats do not count for this source.</span></span>
+            </label>
+            {attendanceSource === "NETWORK" && <Field label="Attendance zone" htmlFor="presence-zone">
+              <select id="presence-zone" value={presenceZoneId} onChange={(event) => setPresenceZoneId(event.target.value)} className="h-12 w-full rounded-control border border-hairline bg-surface px-md text-on-surface" required>
+                <option value="">Choose classroom or lecture hall</option>{networkZones.map((zone) => <option key={zone.id} value={zone.id}>{zone.name}</option>)}
+              </select>
+            </Field>}
+          </>}
+        </CardBody>
+      </Card>
+
       <Card>
         <CardHeader>
           <span className="text-body-md text-on-surface">The lecture</span>

@@ -19,16 +19,18 @@ export interface LectureForVerification {
   id: string;
   require_network_verification: boolean;
   require_face_verification: boolean;
+  attendance_source: "CLIENT" | "NETWORK";
+  presence_zone_id: string | null;
 }
 
 export async function loadLecture(lectureId: string): Promise<LectureForVerification | null> {
   const { data } = await serviceClient()
     .from("guest_lectures")
-    .select("id, require_network_verification, require_face_verification")
+    .select("id, require_network_verification, require_face_verification, attendance_source, presence_zone_id")
     .eq("id", lectureId)
     .maybeSingle();
 
-  return data;
+  return data ? { ...data, attendance_source: data.attendance_source as "CLIENT" | "NETWORK" } : null;
 }
 
 /**

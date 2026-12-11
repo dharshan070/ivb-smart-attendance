@@ -49,12 +49,13 @@ export function StudentTopBar({ name }: { name: string }) {
   );
 }
 
-export function StudentBottomNav() {
+export function StudentBottomNav({ showWifiTrial = false }: { showWifiTrial?: boolean }) {
   const pathname = usePathname();
+  const items = showWifiTrial ? [...ITEMS, { href: "/student/wifi-trial", label: "Wi-Fi trial", icon: "wifi_find" }] : ITEMS;
 
   return (
     <nav className="fixed bottom-0 left-0 z-50 flex w-full items-center justify-around border-t border-hairline bg-surface-container px-md pb-md pt-sm">
-      {ITEMS.map((item) => {
+      {items.map((item) => {
         const active = pathname === item.href;
         return (
           <Link

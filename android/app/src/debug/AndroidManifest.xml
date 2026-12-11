@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!--
+        DEBUG BUILDS ONLY.
+
+        Real-device testing runs against `next dev` on the LAN, which is plaintext http. That
+        must never be possible in a release build, so the permission to speak cleartext lives
+        here and nowhere else: this file is not part of the release variant, and the release
+        manifest keeps usesCleartextTraffic="false".
+    -->
+    <application
+        android:usesCleartextTraffic="true"
+        tools:replace="android:usesCleartextTraffic" />
+
+</manifest>

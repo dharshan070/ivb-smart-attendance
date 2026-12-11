@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
 import { Button, Field, FormError, Icon, Input } from "@/components/ui";
-import { browserDeviceId } from "@/lib/auth/device-id";
+import { resolveDeviceId } from "@/lib/auth/device-id";
 import { secretLabelFor } from "@/lib/auth/identifier";
 
 /**
@@ -37,7 +37,7 @@ export function LoginForm() {
         headers: { "Content-Type": "application/json" },
         // The device id is read at submit time, not at render, so a browser that only
         // grants storage after a consent prompt still gets a real id here.
-        body: JSON.stringify({ identifier, secret, device_id: browserDeviceId() }),
+        body: JSON.stringify({ identifier, secret, device_id: await resolveDeviceId() }),
       });
       const payload = (await response.json()) as { status?: string; landing_route?: string; message?: string };
 

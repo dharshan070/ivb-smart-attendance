@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application
+        android:allowBackup="false"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:usesCleartextTraffic="false"
+        android:theme="@style/AppTheme">
+
+        <!--
+            allowBackup is OFF on purpose. Android's auto-backup would copy this app's private
+            storage into the user's Google account and restore it onto a NEW handset — which
+            would carry the device-binding id to a different phone and quietly defeat the one
+            student, one device rule. The id must be re-established on a new device, through
+            staff, exactly as it is on the web.
+        -->
+
+        <activity
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation|density"
+            android:name=".MainActivity"
+            android:label="@string/title_activity_main"
+            android:theme="@style/AppTheme.NoActionBarLaunch"
+            android:launchMode="singleTask"
+            android:exported="true">
+
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+
+        </activity>
+
+        <!--
+            The attendance heartbeat service.
+
+            exported="false": nothing outside this app may start it. An exported service would
+            let any installed app begin an attendance session on the student's behalf.
+
+            foregroundServiceType: `specialUse` is what it actually runs as on Android 14+,
+            where the type exists. `dataSync` is declared as well because it is the honest type
+            on Android 10-13, and the code picks between them by API level. The Android 15
+            six-hour cap applies to dataSync only, and Android 15 is far above the API 34 where
+            specialUse becomes available — so the capped branch is never the one that runs on a
+            platform that caps it.
+
+            NOT DECLARED: `FOREGROUND_SERVICE_LOCATION`. This heartbeat service does not
+            use location. The separate Wi-Fi trial requests ACCESS_FINE_LOCATION and
+            NEARBY_WIFI_DEVICES only after a tester explicitly starts a foreground scan; the
+            trial uses nearby BSSIDs to estimate a coarse campus zone and never feeds attendance.
+        -->
+        <service
+            android:name=".AttendanceHeartbeatService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse|dataSync">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Classroom attendance verification. While a lecture is in progress and the student has already been verified in the foreground, the service posts a heartbeat to the college server every 30 seconds so that attendance continues to be measured while the phone is locked in the student's pocket. The server, not the app, decides how much time is credited. The service runs only for the duration of one lecture, is started only by an explicit action in the app, and stops at punch-out, at the end of the lecture, or when the session is no longer valid." />
+        </service>
+
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths"></meta-data>
+        </provider>
+    </application>
+
+    <!-- Permissions -->
+
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- Trial-only user initiated Wi-Fi scanning. Scans are foreground and permission gated. -->
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.NEARBY_WIFI_DEVICES" />
+
+    <!-- The foreground service, and the two types it may run as. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+
+    <!--
+        Keeps the CPU awake between beats while the screen is off. A foreground service keeps
+        the PROCESS alive but does not stop the CPU sleeping, and a sleeping CPU would delay
+        beats past the 90-second grace window — closing the interval, which is the exact
+        failure this feature exists to prevent. The lock is bounded in code.
+    -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+
+    <!--
+        So the student can see whether time is being counted. Requested at punch-in rather than
+        at launch, and refusing it does not stop the service or cost any attendance.
+    -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!--
+        ============================================================================
+        DELIBERATELY ABSENT: android.permission.RECEIVE_BOOT_COMPLETED, and any
+        <receiver> for android.intent.action.BOOT_COMPLETED.
+
+        A device reboot MUST NOT resume an old attendance session. This omission is the
+        first of two guards; the second is the boot marker in SessionStore, which
+        discards a stored lecture id once the device has restarted.
+
+        If you are here to "fix" the missing boot receiver: do not. It is the feature.
+        ============================================================================
+    -->
+
+</manifest>

@@ -81,6 +81,25 @@ A browser **cannot** read the Wi-Fi SSID. Never write code, comments, or UI copy
 The campus IP check proves the *network*, not the *person* — everyone on campus shares one public IP.
 Identity assurance is FACE's job. Say this plainly in the code; do not let the UI oversell it.
 
+## The native layer
+
+The Android shell (`android/`, Capacitor) exists for exactly one reason: a foreground service
+that keeps the heartbeat going while the phone is locked. It is a **client**, with no more
+authority than the browser.
+
+- **No duration logic in native code, ever.** No elapsed time, no accumulated seconds, no
+  percentage arithmetic. The service sends `lecture_id`; the server decides what it is worth.
+- **No queued or replayed heartbeats.** A beat that did not reach the server is lost. Buffering
+  and flushing them on reconnect is fabricating duration, and rule 3 makes losing them safe.
+- **No secret in the APK.** No Supabase key, no Face++ credential, no pepper. The native layer
+  has no vendor relationships; it talks only to IVB. `npm run check:apk` proves it, and it is a
+  separate artifact from the web bundle that `check:bundle` covers.
+- **The session cookie is read fresh from the WebView jar per beat**, never persisted, never
+  logged, never handed back to JavaScript.
+- **No `BOOT_COMPLETED` receiver.** A reboot must never resume an attendance session. The
+  absence is the feature; do not "fix" it.
+- **The web must keep working unchanged.** Every bridge call is a no-op in a browser.
+
 ## Workflow
 
 - Schema changes go through versioned migrations via the Supabase MCP. No ad-hoc SQL against production.

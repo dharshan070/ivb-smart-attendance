@@ -44,6 +44,9 @@ export const POST = route(async (request: Request) => {
   if (!lecture) {
     return fail(404, "NO_SUCH_LECTURE", "That lecture does not exist.");
   }
+  if (lecture.attendance_source === "NETWORK") {
+    return fail(409, "NETWORK_SOURCE_AUTHORITATIVE", "This lecture is monitored by verified campus network observations.");
+  }
 
   // A beat that will OPEN an interval is a resume, and a resume is one of the three points
   // where identity is re-established. Derived server-side, never asked of the client.

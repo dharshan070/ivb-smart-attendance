@@ -1,7 +1,9 @@
 # Network presence — attendance that survives a locked phone
 
-**Status: design, not built.** Nothing in this document has been implemented. It exists to be
-argued with before any code is written.
+**Status: reference design with local groundwork implemented.** Signed ingestion, the vendor-
+neutral registry, identity review, calibration/classification, network attendance selection,
+and guarded attendance reconciliation now exist. No vendor adapter, campus agent, or live data
+integration exists yet; production feature flags remain off.
 
 The requirement: attendance accrues while the student's device is on approved college Wi-Fi,
 and only then — with the phone screen off, the browser closed, the page refreshed, or the app
@@ -41,10 +43,10 @@ That single fact drives everything below.
       └───────────────────┘
               │   HTTPS, signed with a shared secret
               ▼
-   POST /api/presence/ingest        ← new, the only new endpoint
+   POST /api/presence/ingest        ← signed, feature-gated endpoint
               │
               ▼
-      ivb_heartbeat(source = NETWORK)   ← the EXISTING engine, unchanged
+      existing attendance RPCs         ← existing engine, unchanged
 ```
 
 ### Why an on-campus agent rather than talking to the controller directly
@@ -77,8 +79,8 @@ RADIUS `Accounting-Stop` at 14:32:07 closes the interval *at 14:32:07*. Requirem
 
 ## 2a. The controller is a pluggable adapter, not a hard-coded vendor
 
-No vendor is assumed anywhere. `src/lib/presence/source.ts` defines the contract every
-controller adapter satisfies; the registry is deliberately **empty** until IT answers.
+No vendor is assumed. The database registry and signed normalized-observation contract are
+vendor-independent; vendor adapters and an on-campus agent are still waiting on IT details.
 
 ```ts
 interface PresenceSource {
@@ -198,13 +200,13 @@ Recommendation: build 1 with this work, and treat 2 as the reason to finish Phas
 | # | Requirement | How |
 | --- | --- | --- |
 | 1 | Counts while on approved Wi-Fi | Controller/RADIUS presence drives `ivb_heartbeat` |
-| 2 | Pauses at the exact disconnect point | `Accounting-Stop` timestamp, or last successful poll, passed to `ivb_close_interval` |
+| 2 | Pauses when zone presence is lost | Fresh, server-validated AP events reconcile through the existing heartbeat; intervals close at the last confirmed heartbeat, which may under-credit between observations but does not invent time |
 | 3 | Resumes on reconnect | A new interval opens — exactly what the engine does today |
 | 4 | Refresh does not lose time | Already true. All state is in Postgres; the page only reads |
 | 5 | Backgrounding does not stop it | The browser is no longer the source |
 | 6 | Screen off does not stop it | Same |
 | 7 | Server-side timestamps, not browser JS | Already true. Client clocks are logged as audit and never used |
-| 8 | Do not count merely because the page is open | **Requires a change**: the browser heartbeat stops being authoritative for network-verified lectures. See §6 |
+| 8 | Do not count merely because the page is open | Implemented for `NETWORK` lectures: client heartbeat and punch routes cannot mutate their attendance. See §6 |
 | 9 | No mobile data, no other Wi-Fi | Satisfied by construction — presence comes from the college controller |
 | 10 | Network as source of truth | The design's whole basis |
 | 11 | Identify what IT must provide | §7 |
@@ -212,8 +214,9 @@ Recommendation: build 1 with this work, and treat 2 as the reason to finish Phas
 | 13 | Show accrued time and CONNECTED/PAUSED | `/api/attendance/status` already returns this and mutates nothing |
 | 14 | Spoofing / device clock protection | Already handled; RADIUS is server-to-server and unreachable from a phone |
 
-Nine of fourteen are already satisfied by the existing design. That is the argument for
-extending it rather than replacing it.
+The local code now covers the source split, background ingestion, identity mapping, room zones,
+and guarded attendance transitions. The deployment is still disabled and requires campus
+integration and validation.
 
 ---
 
@@ -223,7 +226,7 @@ Today the browser heartbeat opens and extends intervals. Under this design, for 
 network presence enabled, it must **stop being authoritative** — otherwise requirement 8 fails
 and a student on mobile data with the page open would accrue time.
 
-Proposal: a lecture gains a `presence_source` of `CLIENT` (today's behaviour) or `NETWORK`.
+The migration adds `attendance_source` with `CLIENT` (today's behaviour) or `NETWORK`.
 When it is `NETWORK`:
 
 - the browser heartbeat becomes **read-only** — it returns the authoritative payload for the
@@ -266,7 +269,7 @@ way it does today, and nothing already tested is thrown away.
 | --- | --- | --- |
 | Randomised MACs (non-802.1X only) | A student silently stops being tracked | Registration + a "your device is not being seen" warning on the student's screen |
 | Phone left in the hall | Attendance without the student | Per-room AP scoping, plus face checks at boundaries |
-| Agent or controller outage | No presence signal at all | Fail to PAUSED, alert faculty on the live register, and never silently credit. An outage must never invent attendance |
+| Agent or controller outage | No presence signal at all | Existing stale-interval sweeper closes at the last confirmed heartbeat; the admin dashboard marks stale/unhealthy reports. Notification delivery is not configured yet. |
 | Controller clock drift | Intervals land at wrong instants | Agent stamps against the server's clock, not the controller's |
 | Weak AP coverage at the room edge | Flapping between APs | Treat any AP in the room set as present; add a short dwell before closing |
 
@@ -290,25 +293,20 @@ nothing broken by MAC randomisation, and exact disconnect times. A shared passwo
 see only a hardware address, students must register a device, and modern phones randomise
 those addresses.
 
-Until that is answered, the adapter registry stays empty. That is the correct state, not an
-unfinished one — a Meraki adapter written before learning they run Aruba is guessing dressed
-up as progress.
+Until that is answered, keep registered controllers and APs disabled. A vendor adapter written
+before learning which equipment is installed would be guesswork.
 
 ---
 
-## 10. Build order, once IT replies
+## 10. Remaining build and rollout steps
 
-1. **Adapter** for their controller, against the contract in §2a — the only vendor-specific code
-2. **On-campus agent** — poll or listen, post observations, retry. Vendor-independent
-3. **`POST /api/presence/ingest`** — authenticate the agent, normalise, call `ivb_heartbeat`
-4. **Identity mapping** — `network_username` → student, or a device registration flow for MAC
-5. **AP-to-room mapping**, and lectures gaining a room
-6. **`presence_source` on a lecture** (`CLIENT` | `NETWORK`), making the browser heartbeat
-   read-only for network-verified lectures — see §6
-7. **Health surfacing** on the faculty live register, so a dead feed is visible immediately
-8. **Tests**, in the style of the existing suites: a disconnect closes at the right instant, an
-   outage pauses rather than credits, a poll gap does not fragment an interval, and no
-   observation can be forged by anything reachable from a student's phone
-
-Steps 2–8 are already fully specified by this document and do not depend on the vendor. Only
-step 1 does.
+1. Obtain the controller model/version, supported identity source, AP inventory, SSIDs, and
+   college retention decision from IT.
+2. Implement its adapter and the outbound-only campus agent with authenticated retry behavior.
+3. Apply migration 44 to an isolated development Supabase branch/database and run database
+   acceptance tests. No branch currently exists for this project.
+4. Populate verified AP/zone mappings and real calibration samples; validate roaming and room
+   boundaries on site.
+5. Configure an approved scheduler for the protected recovery route and an alert destination.
+   Verify the Vercel plan supports the required cadence before enabling it.
+6. Obtain institutional approval before enabling either production presence flag.

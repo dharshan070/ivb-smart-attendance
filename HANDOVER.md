@@ -35,9 +35,9 @@ Done on 2026-08-26, so do not redo them:
   authentication* below — the TOTP maths was never wrong, and `npm run e2e` was the thing
   breaking authenticators.
 
-**The next task is NATIVE BACKGROUND ATTENDANCE — see the section directly below.** It has
-not been started, there is no native code in this repository yet, and it opens with a STOP
-condition that must be resolved before any code is written.
+**NATIVE BACKGROUND ATTENDANCE IS BUILT AND UNTESTED ON HARDWARE.** The STOP condition is
+resolved and the Android shell exists. Read [ANDROID.md](ANDROID.md) before touching any of
+it, and read the section directly below for what was decided and what is still owed.
 
 **Phase 7 has nothing buildable left in it.** Read *Production status* further down
 before anything else — the Face++ provider is now switched ON in production, which changes
@@ -55,12 +55,67 @@ legacy `service_role` JWT from earlier is also still valid and still unrevoked; 
 
 ---
 
-## ▶ NEXT TASK — native background attendance (locked screen)
+## ▶ Native background attendance — built 2026-08-29, NOT yet tested on a phone
 
-**Start a new chat with: "Read HANDOVER.md and start the native background attendance task."**
+**The STOP condition is resolved: Nativine CANNOT support this.** Its entire authoring model
+is configuration toggles plus a JavaScript SDK you add to your own website. Its 140-article
+documentation contains nothing about Kotlin, Swift, Android Studio, Xcode, Gradle, the
+manifest, or source export; its MCP surface is JSON config in, signed binary out; and "native
+hybrid code injection" turns out to be injecting CSS and JS into the WebView. Its only
+background feature is a plugin (forbidden by the brief) built on WorkManager with a
+**15-minute minimum interval** — off by a factor of thirty from a 30-second heartbeat.
 
-This is the next piece of work and it has not been started. Nothing in this repository is
-native today — it is a Next.js web app, with no `android/`, no `ios/`, no Capacitor config.
+**Capacitor was approved and the Android shell is built.** See [ANDROID.md](ANDROID.md) for
+how to build, install and test it.
+
+### What exists now
+
+- `capacitor.config.ts` — points at the deployed origin. The web app is **not** bundled and
+  **not** modified; the shell is a viewer of the live site.
+- `android/` — a real Gradle project, Kotlin, committed. `AttendanceHeartbeatService` (a
+  foreground service, `specialUse` on Android 14+, partial wake lock, 30s beat),
+  `AttendancePlugin` (three methods), `HeartbeatClient`, `SessionStore`, `Notifications`.
+- `src/lib/native/bridge.ts` — inert in a browser, gated on the shell's injected
+  `window.Capacitor` **before** any import, so web visitors never download Capacitor at all.
+- `scripts/check-apk.ts` — `npm run check:apk`. Proven in both directions: it PASSES a clean
+  archive and FAILS one with a planted secret.
+- `tests/native-bridge.test.ts` — 29 tests. Several read the Kotlin and the manifest as text,
+  because "no boot receiver" and "no queued beats" are proved by the ABSENCE of code, and
+  absence is what a running test cannot observe.
+
+### Three findings from reading the engine that shaped all of it
+
+1. **Replay and duplicate beats were already harmless.** The body carries only `lecture_id`;
+   duration comes from Postgres's `now()`; and `ivb_heartbeat` returns `throttled: true`
+   without writing for beats under 15s apart. The native service and a foreground WebView
+   beating together is safe by construction. No nonce and no new endpoint were needed.
+2. **The face chain already exempts steady-state beats** — `faceModule.isRequired` is false
+   when `occasion === "HEARTBEAT"`. This is the fact that makes the feature possible at all.
+3. ⚠️ **The sweeper sets a ceiling.** It closes any interval stale beyond the 90s grace, so a
+   gap of roughly **90–150 seconds or more** turns the next beat into a `RESUME`, which on a
+   face-required lecture fails with `FACE_CHECK_REQUIRED`. The service stops and notifies.
+   Correct — identity must be re-established — but it bounds what "reliable" can mean.
+
+### Device binding was NOT weakened
+
+The native id goes through the same `deviceFingerprint` pepper-and-hash and the same
+`ivb_check_student_device` comparison as the browser id. **Zero server-side change.**
+`browserDeviceId()` is untouched; `resolveDeviceId()` was added beside it.
+
+⚠️ **Every student's first sign-in inside the app will be refused** and will raise one staff
+approval, because the WebView is a different storage profile from Chrome. That is the binding
+rule working. Sixty students installing on one morning is sixty approvals — plan the rollout.
+
+### Still owed
+
+- **The APK has never been built.** The machine it was written on has no JDK and no Android
+  SDK. `npm run android:debug` needs Android Studio installed first.
+- **Nothing has run on a phone.** The fifteen-scenario procedure in ANDROID.md is the gate.
+  Do not call this feature working until it has passed on a real handset with the screen
+  locked, and ideally on an aggressive-OEM handset too.
+- **iOS is not built**, deliberately. There is no foreground-service equivalent and no honest
+  way to hold a continuous locked-screen heartbeat. The fairness consequence — iPhone students
+  earning less for identical attendance — is a policy question, not an engineering one.
 
 ### What was asked for, in full
 
@@ -114,6 +169,10 @@ documentation. Do NOT deploy. Do NOT touch production environment variables. Do 
 real student or admin accounts.
 
 ### What I checked before running out of room
+
+> **Superseded, kept as the record.** Everything below was written before the Nativine
+> question was settled. It has since been answered — Nativine cannot do it, Capacitor was
+> approved, and the shell is built. Read it for the reasoning, not for what to do next.
 
 **Nativine is real, and it is a hosted website-to-app wrapper** — <https://nativine.com/>.
 You give it a URL and it produces an APK/AAB/IPA. Its marketing describes 110+ native SDK

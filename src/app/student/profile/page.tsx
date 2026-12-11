@@ -7,6 +7,7 @@ import { rpc } from "@/lib/supabase/rpc";
 import { DISPLAY_TIME_ZONE } from "@/lib/time";
 import { faceProviderName, isFaceEnabled } from "@/lib/verification/face/provider";
 import { FaceConsent } from "@/app/student/profile/FaceConsent";
+import { NetworkIdentity } from "@/app/student/profile/NetworkIdentity";
 
 export const metadata: Metadata = { title: "Profile · IVB Smart Attendance" };
 export const dynamic = "force-dynamic";
@@ -66,6 +67,7 @@ export default async function ProfilePage() {
           provider: faceProviderName(),
         }}
       />
+      <NetworkIdentity />
     </>
   );
 }

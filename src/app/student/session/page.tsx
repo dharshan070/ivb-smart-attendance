@@ -47,7 +47,7 @@ export default async function SessionPage() {
   // rather than after a round trip.
   const forVerification = await loadLecture(lecture.id);
   const { outcome } = forVerification
-    ? await verifyStudent(student, forVerification)
+    ? await verifyStudent(student, forVerification, lecture.attendance_source === "NETWORK" ? "PUNCH_IN" : undefined)
     : { outcome: { results: [] as VerificationResult[] } };
 
   return (

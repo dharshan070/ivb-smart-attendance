@@ -30,6 +30,9 @@ export const POST = route(async (request: Request) => {
   if (!lecture) {
     return fail(404, "NO_SUCH_LECTURE", "That lecture does not exist.");
   }
+  if (lecture.attendance_source === "NETWORK") {
+    return fail(409, "NETWORK_SOURCE_AUTHORITATIVE", "Attendance pauses automatically when verified network presence leaves the approved zone.");
+  }
 
   // Punch-out is the one close that happens at now() rather than at the last confirmed
   // heartbeat — so it credits the seconds since that beat, and it is one of the three

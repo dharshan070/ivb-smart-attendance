@@ -31,6 +31,9 @@ export const POST = route(async (request: Request) => {
   if (!lecture) {
     return fail(404, "NO_SUCH_LECTURE", "That lecture does not exist.");
   }
+  if (lecture.attendance_source === "NETWORK") {
+    return fail(409, "NETWORK_SOURCE_AUTHORITATIVE", "Attendance starts automatically after verified network presence and required identity checks.");
+  }
 
   const { outcome, ipHash } = await verifyStudent(student, lecture, "PUNCH_IN");
 

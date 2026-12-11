@@ -24,3 +24,8 @@ CLAUDE.md
 node_modules/
 .next/
 dev-server.log
+
+# The native shell is not part of the web deployment. Uploading it would add megabytes
+# to every build for files Vercel can never run.
+/android/
+/native/

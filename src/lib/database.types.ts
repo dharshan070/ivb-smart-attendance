@@ -20,6 +20,66 @@ export type Database = {
   }
   public: {
     Tables: {
+      presence_access_points: {
+        Row: { id: string; controller_id: string | null; zone_id: string | null; label: string; bssid: unknown; ssid: string; enabled: boolean; created_at: string };
+        Insert: { id?: string; controller_id?: string | null; zone_id?: string | null; label: string; bssid: unknown; ssid: string; enabled?: boolean; created_at?: string };
+        Update: { id?: string; controller_id?: string | null; zone_id?: string | null; label?: string; bssid?: unknown; ssid?: string; enabled?: boolean; created_at?: string };
+        Relationships: [];
+      };
+      presence_controllers: {
+        Row: { id: string; name: string; vendor: string; mode: string; enabled: boolean; config: Json; created_at: string; updated_at: string };
+        Insert: { id?: string; name: string; vendor: string; mode: string; enabled?: boolean; config?: Json; created_at?: string; updated_at?: string };
+        Update: { id?: string; name?: string; vendor?: string; mode?: string; enabled?: boolean; config?: Json; created_at?: string; updated_at?: string };
+        Relationships: [];
+      };
+      campus_zones: {
+        Row: { id: string; name: string; kind: string; floor_label: string | null; attendance_eligible: boolean; created_at: string };
+        Insert: { id?: string; name: string; kind: string; floor_label?: string | null; attendance_eligible?: boolean; created_at?: string };
+        Update: { id?: string; name?: string; kind?: string; floor_label?: string | null; attendance_eligible?: boolean; created_at?: string };
+        Relationships: [];
+      };
+      presence_observations: {
+        Row: { id: string; controller_id: string; event_id: string; identity_hash: string; access_point_id: string | null; event_type: string; observed_at: string; received_at: string; rssi_dbm: number | null; source_on_campus: boolean; payload_digest: string };
+        Insert: { id?: string; controller_id: string; event_id: string; identity_hash: string; access_point_id?: string | null; event_type: string; observed_at: string; received_at?: string; rssi_dbm?: number | null; source_on_campus?: boolean; payload_digest: string };
+        Update: { id?: string; controller_id?: string; event_id?: string; identity_hash?: string; access_point_id?: string | null; event_type?: string; observed_at?: string; received_at?: string; rssi_dbm?: number | null; source_on_campus?: boolean; payload_digest?: string };
+        Relationships: [];
+      };
+      presence_controller_health: {
+        Row: { id: string; controller_id: string; event_id: string; checked_at: string; healthy: boolean; detail_code: string | null };
+        Insert: { id?: string; controller_id: string; event_id: string; checked_at?: string; healthy: boolean; detail_code?: string | null };
+        Update: { id?: string; controller_id?: string; event_id?: string; checked_at?: string; healthy?: boolean; detail_code?: string | null };
+        Relationships: [];
+      };
+      student_network_identities: {
+        Row: { id: string; student_id: string; identity_kind: string; identity_hash: string; verified_at: string | null; verified_by: string | null; revoked_at: string | null; created_at: string };
+        Insert: { id?: string; student_id: string; identity_kind: string; identity_hash: string; verified_at?: string | null; verified_by?: string | null; revoked_at?: string | null; created_at?: string };
+        Update: { id?: string; student_id?: string; identity_kind?: string; identity_hash?: string; verified_at?: string | null; verified_by?: string | null; revoked_at?: string | null; created_at?: string };
+        Relationships: [];
+      };
+      wifi_fingerprint_samples: {
+        Row: { id: string; zone_id: string; location_label: string; measurement_source: string; captured_at: string; measurements: Json; device_category: string | null; notes: string | null; created_by: string | null; created_at: string };
+        Insert: { id?: string; zone_id: string; location_label: string; measurement_source: string; captured_at: string; measurements: Json; device_category?: string | null; notes?: string | null; created_by?: string | null; created_at?: string };
+        Update: { id?: string; zone_id?: string; location_label?: string; measurement_source?: string; captured_at?: string; measurements?: Json; device_category?: string | null; notes?: string | null; created_by?: string | null; created_at?: string };
+        Relationships: [];
+      };
+      wifi_trial_authorizations: {
+        Row: { student_id: string; authorized_by: string; authorized_at: string; consented_at: string | null; consent_version: string | null; revoked_at: string | null; created_at: string };
+        Insert: { student_id: string; authorized_by: string; authorized_at?: string; consented_at?: string | null; consent_version?: string | null; revoked_at?: string | null; created_at?: string };
+        Update: { student_id?: string; authorized_by?: string; authorized_at?: string; consented_at?: string | null; consent_version?: string | null; revoked_at?: string | null; created_at?: string };
+        Relationships: [];
+      };
+      wifi_trial_sessions: {
+        Row: { id: string; student_id: string; device_category: string; started_at: string; ended_at: string | null; created_at: string };
+        Insert: { id?: string; student_id: string; device_category: string; started_at?: string; ended_at?: string | null; created_at?: string };
+        Update: { id?: string; student_id?: string; device_category?: string; started_at?: string; ended_at?: string | null; created_at?: string };
+        Relationships: [];
+      };
+      wifi_trial_samples: {
+        Row: { id: string; session_id: string | null; tester_id: string | null; actual_location: string; sample_source: string; baseline_key: string | null; captured_at: string | null; scan_freshness_ms: number | null; connected_ssid: string | null; connected_bssid: string | null; wifi_connection_status: string; device_category: string | null; measurements: Json; classification: string; similarity_score: number | null; predicted_location: string | null; created_at: string };
+        Insert: { id?: string; session_id?: string | null; tester_id?: string | null; actual_location: string; sample_source: string; baseline_key?: string | null; captured_at?: string | null; scan_freshness_ms?: number | null; connected_ssid?: string | null; connected_bssid?: string | null; wifi_connection_status?: string; device_category?: string | null; measurements: Json; classification: string; similarity_score?: number | null; predicted_location?: string | null; created_at?: string };
+        Update: { id?: string; session_id?: string | null; tester_id?: string | null; actual_location?: string; sample_source?: string; baseline_key?: string | null; captured_at?: string | null; scan_freshness_ms?: number | null; connected_ssid?: string | null; connected_bssid?: string | null; wifi_connection_status?: string; device_category?: string | null; measurements?: Json; classification?: string; similarity_score?: number | null; predicted_location?: string | null; created_at?: string };
+        Relationships: [];
+      };
       allowed_networks: {
         Row: {
           cidr: unknown
@@ -831,6 +891,7 @@ export type Database = {
       }
       guest_lectures: {
         Row: {
+          attendance_source: string
           attendance_threshold: number
           created_at: string
           description: string | null
@@ -841,6 +902,7 @@ export type Database = {
           lunch_start_at: string | null
           require_face_verification: boolean
           require_network_verification: boolean
+          presence_zone_id: string | null
           start_at: string
           started_at: string | null
           status: string
@@ -849,6 +911,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          attendance_source?: string
           attendance_threshold?: number
           created_at?: string
           description?: string | null
@@ -859,6 +922,7 @@ export type Database = {
           lunch_start_at?: string | null
           require_face_verification?: boolean
           require_network_verification?: boolean
+          presence_zone_id?: string | null
           start_at: string
           started_at?: string | null
           status?: string
@@ -867,6 +931,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          attendance_source?: string
           attendance_threshold?: number
           created_at?: string
           description?: string | null
@@ -877,6 +942,7 @@ export type Database = {
           lunch_start_at?: string | null
           require_face_verification?: boolean
           require_network_verification?: boolean
+          presence_zone_id?: string | null
           start_at?: string
           started_at?: string | null
           status?: string
@@ -1364,6 +1430,10 @@ export type Database = {
         Returns: Json
       }
       ivb_ip_on_campus: { Args: { p_ip: string }; Returns: Json }
+      ivb_presence_consume_ingest_limit: {
+        Args: { p_controller_id: string; p_window_minute: number; p_max_requests: number }
+        Returns: boolean
+      }
       ivb_lecture_overrides: {
         Args: { p_actor_id: string; p_lecture_id: string }
         Returns: Json

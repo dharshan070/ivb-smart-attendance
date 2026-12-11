@@ -74,9 +74,9 @@
   --color-on-error-container: #ffdad6;
 
   /* --- Typography ---------------------------------------------------------- */
-  --font-geist: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-body: var(--font-inter), var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-geist: "Arial", "Helvetica Neue", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Arial", "Helvetica Neue", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Cascadia Code", "SFMono-Regular", Consolas, ui-monospace, monospace;
 
   --text-headline-lg: 32px;
   --text-headline-lg--line-height: 40px;

@@ -4,7 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState, type FormEvent } from "react";
 
 import { Button, Field, FormError, Input } from "@/components/ui";
-import { browserDeviceId } from "@/lib/auth/device-id";
+import { resolveDeviceId } from "@/lib/auth/device-id";
 import { detectIdentifierKind } from "@/lib/auth/identifier";
 import { validatePassword, validatePin, FACULTY_PASSWORD_MIN } from "@/lib/auth/policy";
 
@@ -52,7 +52,7 @@ export function SetSecretForm() {
           identifier,
           current_secret: currentSecret,
           new_secret: newSecret,
-          device_id: browserDeviceId(),
+          device_id: await resolveDeviceId(),
         }),
       });
       const payload = (await response.json()) as { status?: string; landing_route?: string; message?: string };

@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 
 import { CameraCapture, type CapturedFrames } from "@/components/face/CameraCapture";
+import { startNativeHeartbeat, stopNativeHeartbeat } from "@/lib/native/bridge";
 import { Button, Card, CardBody, CardHeader, Data, Icon, StatLabel, cx } from "@/components/ui";
 import {
   KeepScreenOpenNotice,
@@ -43,6 +44,7 @@ export interface SessionLecture {
   required_seconds: number;
   require_network_verification: boolean;
   require_face_verification: boolean;
+  attendance_source: "CLIENT" | "NETWORK";
 }
 
 export interface VerificationResult {
@@ -68,6 +70,7 @@ export interface AttendancePayload {
   pause_reason: string | null;
   intervals: Array<{ start_time: string; effective_end: string }>;
   verification?: VerificationResult[];
+  attendance_source?: "CLIENT" | "NETWORK";
 }
 
 const HEARTBEAT_PERIOD_MS = 30_000;
@@ -144,6 +147,24 @@ export function LiveSession({
     setFaceError(null);
   }, []);
 
+  const refreshNetworkStatus = useCallback(async () => {
+    try {
+      const response = await fetch(`/api/attendance/status?lecture_id=${lecture.id}`, { cache: "no-store" });
+      if (!response.ok) {
+        setOffline(true);
+        return;
+      }
+      const body = await response.json() as AttendancePayload & { network_presence?: string };
+      if (body.network_presence === "WAITING") {
+        setOffline(false);
+        return;
+      }
+      apply(body);
+    } catch {
+      setOffline(true);
+    }
+  }, [lecture.id, apply]);
+
   /* ---- Heartbeat -------------------------------------------------------- */
 
   const beat = useCallback(async () => {
@@ -172,11 +193,19 @@ export function LiveSession({
   }, [lecture.id, apply]);
 
   useEffect(() => {
+    if (lecture.attendance_source === "NETWORK") return;
     if (!payload || payload.is_final) return;
 
     const timer = setInterval(() => void beat(), HEARTBEAT_PERIOD_MS);
     return () => clearInterval(timer);
-  }, [payload, beat]);
+  }, [payload, beat, lecture.attendance_source]);
+
+  useEffect(() => {
+    if (lecture.attendance_source !== "NETWORK") return;
+    const initialTimer = window.setTimeout(() => void refreshNetworkStatus(), 0);
+    const timer = setInterval(() => void refreshNetworkStatus(), 15_000);
+    return () => { window.clearTimeout(initialTimer); clearInterval(timer); };
+  }, [lecture.attendance_source, refreshNetworkStatus]);
 
   /* ---- Reconnect, and a final beat on the way out ----------------------- */
 
@@ -187,8 +216,12 @@ export function LiveSession({
         // call on every return to the tab.
         void (async () => {
           try {
-            const response = await fetch(`/api/attendance/status?lecture_id=${lecture.id}`);
-            if (response.ok) apply((await response.json()) as AttendancePayload);
+            if (lecture.attendance_source === "NETWORK") {
+              await refreshNetworkStatus();
+            } else {
+              const response = await fetch(`/api/attendance/status?lecture_id=${lecture.id}`);
+              if (response.ok) apply((await response.json()) as AttendancePayload);
+            }
           } catch {
             setOffline(true);
           }
@@ -198,7 +231,7 @@ export function LiveSession({
 
       // Going away: get one last beat out. sendBeacon survives the page being backgrounded
       // or closed, which a normal fetch does not.
-      if (joinedRef.current) {
+      if (lecture.attendance_source !== "NETWORK" && joinedRef.current) {
         navigator.sendBeacon?.(
           "/api/attendance/heartbeat",
           new Blob([JSON.stringify({ lecture_id: lecture.id })], { type: "application/json" }),
@@ -208,7 +241,7 @@ export function LiveSession({
 
     document.addEventListener("visibilitychange", onVisibility);
     return () => document.removeEventListener("visibilitychange", onVisibility);
-  }, [lecture.id, apply]);
+  }, [lecture.id, lecture.attendance_source, apply, refreshNetworkStatus]);
 
   /* ---- Screen wake lock -------------------------------------------------- */
 
@@ -242,6 +275,40 @@ export function LiveSession({
       void sentinel?.release().catch(() => {});
     };
   }, [payload]);
+
+  /* ---- Native background heartbeat (Android shell only) ------------------ */
+
+  /**
+   * Hand the heartbeat to the native foreground service while this session is live.
+   *
+   * IN A BROWSER THIS ENTIRE EFFECT IS INERT. Both calls resolve to no-ops off the Android
+   * shell, so the web keeps exactly the behaviour it has today: the interval above, the wake
+   * lock below, and a notice telling students a locked phone stops earning time.
+   *
+   * Inside the shell it is the difference the whole native layer exists to make — the service
+   * keeps beating when the screen locks and this WebView is frozen. It does not replace the
+   * loop above: while the app is in the foreground both are running, and the server's
+   * fifteen-second write throttle makes that overlap free.
+   *
+   * Starting it cannot make anybody present. By the time `payload` exists the server has
+   * already accepted a punch-in, and every beat the service sends is judged by the same chain
+   * as a beat from this component.
+   *
+   * The cleanup deliberately mirrors the web: leaving this screen stops the service, exactly
+   * as unmounting stops the interval. Locking the phone does NOT unmount, which is precisely
+   * the case being solved for.
+   */
+  const sessionIsLive = Boolean(payload) && !payload?.is_final;
+
+  useEffect(() => {
+    if (lecture.attendance_source === "NETWORK") return;
+    if (!sessionIsLive) return;
+
+    void startNativeHeartbeat(lecture.id);
+    return () => {
+      void stopNativeHeartbeat();
+    };
+  }, [sessionIsLive, lecture.id, lecture.attendance_source]);
 
   /* ---- Join and leave ---------------------------------------------------- */
 
@@ -315,7 +382,10 @@ export function LiveSession({
       }
 
       // The check is recorded. Retry whatever the chain refused.
-      if (occasion === "PUNCH_IN") {
+      if (lecture.attendance_source === "NETWORK") {
+        setVerification((current) => current.map((result) => result.method === "FACE" ? { method: "FACE", status: "PASS" } : result));
+        await refreshNetworkStatus();
+      } else if (occasion === "PUNCH_IN") {
         await punch("punch-in");
       } else if (occasion === "PUNCH_OUT") {
         await punch("punch-out");
@@ -332,6 +402,30 @@ export function LiveSession({
   /* ---- Not joined yet ---------------------------------------------------- */
 
   if (!payload) {
+    const faceResult = verification.find((result) => result.method === "FACE");
+    if (lecture.attendance_source === "NETWORK") {
+      return (
+        <div className="flex flex-col gap-lg">
+          <LectureHeader lecture={lecture} />
+          <Card>
+            <CardBody className="flex flex-col gap-md">
+              <p className="text-body-md text-on-surface">Waiting for verified campus network presence</p>
+              <p className="text-body-md text-on-surface-variant">
+                Attendance starts after the approved access points detect your verified network identity in this zone. Keep the app signed in. You do not need to tap Join.
+              </p>
+              {lecture.require_face_verification && faceResult?.reason === CAMERA_CLEARS && (
+                <FaceGate reason={CAMERA_CLEARS} busy={faceBusy} error={faceError} actionLabel="Verify identity" onCapture={(frames) => runFaceCheck("PUNCH_IN", frames)} onRetry={() => void refreshNetworkStatus()} />
+              )}
+              {lecture.require_face_verification && faceResult && faceResult.reason !== CAMERA_CLEARS && faceResult.status === "FAIL" && (
+                <p className="text-body-md text-error">{describePause(faceResult.reason ?? "FACE_CHECK_REQUIRED").what} {describePause(faceResult.reason ?? "FACE_CHECK_REQUIRED").whatToDo}</p>
+              )}
+              {offline && <p className="text-body-md text-status-paused">Reconnecting to the attendance server…</p>}
+            </CardBody>
+          </Card>
+          <KeepScreenOpenNotice />
+        </div>
+      );
+    }
     return (
       <div className="flex flex-col gap-lg">
         <LectureHeader lecture={lecture} />
@@ -419,7 +513,7 @@ export function LiveSession({
               error={faceError}
               actionLabel={blocked?.occasion === "PUNCH_OUT" ? "Verify and leave" : "Verify"}
               onCapture={(frames) => runFaceCheck(blocked?.occasion ?? "RESUME", frames)}
-              onRetry={() => void beat()}
+              onRetry={() => void (lecture.attendance_source === "NETWORK" ? refreshNetworkStatus() : beat())}
             />
           </CardBody>
         </Card>
@@ -469,7 +563,7 @@ export function LiveSession({
       <section className="flex flex-col gap-md border-t border-hairline pt-md">
         {error && <p className="text-body-md text-error">{error}</p>}
         <KeepScreenOpenNotice />
-        {!payload.is_final && (
+        {!payload.is_final && lecture.attendance_source !== "NETWORK" && (
           <Button variant="ghost" onClick={() => void punch("punch-out")} disabled={busy}>
             {busy ? "Ending…" : "End session"}
           </Button>
